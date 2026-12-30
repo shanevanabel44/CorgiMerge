@@ -1,0 +1,10 @@
+{
+  "name": "FarrahMerge — Cozy Corgi Merge Adventure",
+  "short_name": "FarrahMerge",
+  "description": "A cozy, infinite-play merge-2 adventure starring Farrah the tri-color corgi and her owner Lily.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF6E8",
+  "theme_color": "#E07A4F"
+}

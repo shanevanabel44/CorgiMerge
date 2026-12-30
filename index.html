@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; script-src 'self';">
+  <meta name="theme-color" content="#1BBCC2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>FarrahMerge — Cozy Corgi Merge Adventure</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231BBCC2'/%3E%3Cellipse cx='32' cy='41' rx='13' ry='10' fill='%23FFF8EE'/%3E%3Ccircle cx='18' cy='27' r='6' fill='%23FFF8EE'/%3E%3Ccircle cx='28' cy='19' r='6' fill='%23FFF8EE'/%3E%3Ccircle cx='38' cy='19' r='6' fill='%23FFF8EE'/%3E%3Ccircle cx='47' cy='27' r='6' fill='%23FFF8EE'/%3E%3C/svg%3E">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+  <!-- Shared SVG gradients, shadows & reusable defs -->
+  <svg id="svg-global-defs" aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;"></svg>
+
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud" aria-label="Game status">
+      <div class="hud-left">
+        <div class="level-pill" title="Player Level & XP">
+          <span class="level-badge" id="hud-level">1</span>
+          <div class="xp-track" aria-hidden="true">
+            <div class="xp-fill" id="hud-xp-bar" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="energy-pill" title="Infinite Energy — Tap freely with no timers!">
+          <span class="ui-icon sm" data-ui-icon="bolt" aria-hidden="true"></span>
+          <span class="energy-inf">∞</span>
+        </div>
+      </div>
+
+      <div class="hud-currencies">
+        <div class="currency-pill treat-pill" title="Dog Treats">
+          <span class="currency-icon" id="hud-treat-icon" aria-hidden="true"></span>
+          <span class="currency-val" id="hud-treats">0</span>
+        </div>
+        <button type="button" class="currency-pill bone-pill" id="btn-shop" title="Open Golden Bone Shop">
+          <span class="currency-icon" id="hud-bone-icon" aria-hidden="true"></span>
+          <span class="currency-val" id="hud-bones">0</span>
+          <span class="pill-plus" aria-hidden="true">+</span>
+        </button>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" class="icon-btn" id="btn-sound" aria-label="Toggle Sound" title="Sound On/Off"></button>
+        <button type="button" class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings & Recommend a Feature">
+          <span class="ui-icon md" data-ui-icon="settings" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Tab Views (Strictly 3 Tabs: Board, Story, Home) -->
+    <main class="viewport">
+      <!-- TAB 1: MERGE BOARD -->
+      <section id="view-board" class="tab-view active" aria-label="Merge Board">
+        <div class="orders-strip" id="orders-strip" aria-label="Neighborhood Dog Orders"></div>
+
+        <div class="parcel-tray hidden" id="parcel-tray" aria-label="Parcel Queue"></div>
+
+        <div class="board-frame">
+          <div class="merge-board" id="merge-board" role="grid" aria-label="7 by 9 Merge Grid"></div>
+          <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
+        </div>
+
+        <div class="inspector-bar" id="inspector-bar" aria-live="polite"></div>
+      </section>
+
+      <!-- TAB 2: STORY MODE -->
+      <section id="view-story" class="tab-view" aria-label="Story Chapters">
+        <div class="section-banner story-banner">
+          <div class="banner-copy">
+            <h1 class="banner-title">Farrah &amp; Lily’s Scrapbook</h1>
+            <p class="banner-sub">Spend Dog Treats to unlock mischievous adventures &amp; earn Golden Bones.</p>
+          </div>
+          <div class="banner-progress" id="story-progress-pill">0 / 8</div>
+        </div>
+        <div class="story-list" id="story-list"></div>
+      </section>
+
+      <!-- TAB 3: HOME & DRESS-UP -->
+      <section id="view-home" class="tab-view" aria-label="Farrah's Home & Closet">
+        <div class="home-stage-card">
+          <div class="home-stage" id="home-stage" role="button" tabindex="0" aria-label="Pet Farrah the Corgi"></div>
+          <div class="farrah-speech hidden" id="farrah-speech" aria-live="polite"></div>
+          <div class="home-fx-layer" id="home-fx-layer" aria-hidden="true"></div>
+
+          <div class="affinity-strip">
+            <div class="affinity-info">
+              <span class="ui-icon sm" data-ui-icon="heart" aria-hidden="true"></span>
+              <span id="home-affinity-label">Bestie Lv. 1</span>
+            </div>
+            <div class="affinity-track">
+              <div class="affinity-fill" id="home-affinity-bar" style="width: 0%"></div>
+            </div>
+            <span class="affinity-xp" id="home-affinity-xp">0 / 30</span>
+          </div>
+
+          <div class="care-actions">
+            <button type="button" class="btn-cozy btn-feed" id="home-feed-btn">
+              <span class="ui-icon md" data-ui-icon="treat" aria-hidden="true"></span>
+              <span>Give Treat (<span id="home-feed-cost">12</span>)</span>
+            </button>
+            <button type="button" class="btn-cozy btn-pantry" id="home-pantry-btn">
+              <span class="ui-icon md" data-ui-icon="cupcake" aria-hidden="true"></span>
+              <span>Snack Pouch (<span id="home-pantry-count">0</span>)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="home-drawer">
+          <div class="home-mode-tabs" id="home-mode-tabs" role="tablist">
+            <button type="button" class="mode-pill active" data-mode="dressup" role="tab" aria-selected="true">
+              <span class="ui-icon sm" data-ui-icon="bow" aria-hidden="true"></span>
+              <span>Dress-Up</span>
+            </button>
+            <button type="button" class="mode-pill" data-mode="house" role="tab" aria-selected="false">
+              <span class="ui-icon sm" data-ui-icon="cottage" aria-hidden="true"></span>
+              <span>Dog House</span>
+            </button>
+          </div>
+          <div class="home-subtabs" id="home-subtabs"></div>
+          <div class="home-catalog" id="home-catalog"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom 3-Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Primary Navigation">
+      <button type="button" class="nav-btn active" data-tab="board" aria-current="page">
+        <span class="nav-icon ui-icon lg" data-ui-icon="tabBoard" aria-hidden="true"></span>
+        <span class="nav-label">Board</span>
+        <span class="nav-badge hidden" id="badge-board"></span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="story">
+        <span class="nav-icon ui-icon lg" data-ui-icon="tabStory" aria-hidden="true"></span>
+        <span class="nav-label">Story</span>
+        <span class="nav-badge hidden" id="badge-story"></span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="home">
+        <span class="nav-icon ui-icon lg" data-ui-icon="tabHome" aria-hidden="true"></span>
+        <span class="nav-label">Home</span>
+        <span class="nav-badge hidden" id="badge-home"></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Floating Drag Ghost (GPU transform-only, pointer-events: none) -->
+  <div id="drag-ghost" class="drag-ghost hidden" aria-hidden="true"></div>
+
+  <!-- Minimal Floating Item Hover Label Pill -->
+  <div id="hover-label" class="hover-label hidden" role="tooltip" aria-hidden="true"></div>
+
+  <!-- Story Comic Modal -->
+  <div id="story-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Story Chapter">
+    <div class="modal-card story-modal-card" id="story-modal-body"></div>
+  </div>
+
+  <!-- Golden Bone Shop Modal -->
+  <div id="shop-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Golden Bone Shop">
+    <div class="modal-card shop-modal-card" id="shop-modal-body"></div>
+  </div>
+
+  <!-- Settings & Recommend a Feature Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings and Feature Recommendations">
+    <div class="modal-card settings-modal-card" id="settings-modal-body"></div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

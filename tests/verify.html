@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FarrahMerge — Automated Verification Suite</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #FFF8EE; color: #4A3426; max-width: 760px; margin: 24px auto; padding: 0 16px; }
+    h1 { margin-bottom: 6px; }
+    .summary { padding: 12px 16px; border-radius: 12px; font-weight: 800; margin: 14px 0; }
+    .pass { background: #E4F5E6; color: #26592B; border: 2px solid #7BA67E; }
+    .fail { background: #FDE8E8; color: #8A2424; border: 2px solid #D9534F; }
+    ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    li { padding: 8px 12px; border-radius: 10px; background: #FFF; border: 1.5px solid #E5D3B8; font-size: 14px; }
+    li.ok { border-left: 5px solid #7BA67E; }
+    li.err { border-left: 5px solid #D9534F; background: #FFF5F5; }
+  </style>
+</head>
+<body>
+  <svg id="svg-global-defs" width="0" height="0" style="position:absolute"></svg>
+  <h1>FarrahMerge — Automated Verification Suite</h1>
+  <div id="summary" class="summary">Running tests...</div>
+  <ul id="results"></ul>
+
+  <script type="module">
+    import { validateCatalog } from '../src/data/validate.js';
+    import { mountGlobalSvgDefs } from '../src/art/svgPrimitives.js';
+    import { createFreshState, sanitizeState } from '../src/engine/state.js';
+    import {
+      buyOrEquipCosmetic,
+      claimParcel,
+      completeOrder,
+      completeStoryChapter,
+      feedPouchSnackToFarrah,
+      feedTreatToFarrah,
+      getUnlockedChains,
+      matchOrderOnBoard,
+      moveOrMerge,
+      openMysteryChest,
+      rcToIndex,
+      recycleTile,
+      stashSnackFromBoard,
+      tapProducer,
+      unlockStoryChapter,
+      upgradeProducer,
+    } from '../src/engine/mergeEngine.js';
+
+    mountGlobalSvgDefs();
+
+    const results = [];
+    function test(name, fn) {
+      try {
+        fn();
+        results.push({ name, ok: true });
+      } catch (err) {
+        results.push({ name, ok: false, error: err.message || String(err) });
+      }
+    }
+    function assert(cond, msg) {
+      if (!cond) throw new Error(msg || 'Assertion failed');
+    }
+
+    test('Catalog & SVG integrity check passes with zero errors or duplicate IDs', () => {
+      const check = validateCatalog();
+      assert(check.ok, check.errors.join('; '));
+    });
+
+    test('Infinite Energy: 65+ rapid producer taps never hit energy cap & gracefully return board_full', () => {
+      const state = createFreshState();
+      const toyProdIdx = rcToIndex(4, 2);
+      let spawned = 0;
+      let hitFull = false;
+      for (let i = 0; i < 65; i++) {
+        const res = tapProducer(state, toyProdIdx, () => 0.5);
+        if (res.ok) spawned++;
+        else if (res.reason === 'board_full') hitFull = true;
+      }
+      assert(spawned >= 10, `Expected >=10 spawns, got ${spawned}`);
+      assert(hitFull, 'Expected board_full once open tiles fill up');
+    });
+
+    test('Merging adjacent to locked Grooming Kit box unlocks it & pays milestone Golden Bones', () => {
+      const state = createFreshState();
+      // Starter Tennis Balls at (3,2) and (2,2); Grooming Kit box is at (3,1) directly west of (3,2)!
+      const res = moveOrMerge(state, rcToIndex(2, 2), rcToIndex(3, 2));
+      assert(res.ok && res.type === 'merge', 'Expected merge');
+      assert(res.newItem.chain === 'toy' && res.newItem.tier === 2, 'Expected Squeaky Duck (Tier 2)');
+      assert(!state.board[rcToIndex(3, 1)].locked, 'Grooming Kit tile (3,1) should unlock');
+      assert(getUnlockedChains(state.board).includes('care'), 'Care chain should now be unlocked');
+    });
+
+    test('Multiset order matching accurately requires 2 unlocked Biscuits & ignores locked ones', () => {
+      const state = createFreshState();
+      // Clear board to empty unlocked tiles
+      for (const cell of state.board) { cell.locked = false; cell.item = null; }
+      const order = {
+        id: 'test_dup',
+        dogId: 'barnaby',
+        reqs: [{ chain: 'snack', tier: 2 }, { chain: 'snack', tier: 2 }],
+        rewardTreats: 40,
+        rewardXp: 15,
+      };
+      // 1 unlocked Biscuit + 1 LOCKED Biscuit must NOT be ready!
+      state.board[0] = { locked: false, item: { kind: 'item', chain: 'snack', tier: 2 } };
+      state.board[1] = { locked: 'box', item: { kind: 'item', chain: 'snack', tier: 2 } };
+      assert(!matchOrderOnBoard(state.board, order).ready, 'Should not match locked item');
+
+      // Unlock second Biscuit -> now ready!
+      state.board[1].locked = false;
+      const m = matchOrderOnBoard(state.board, order);
+      assert(m.ready && m.matchedIndices.length === 2, 'Should match 2 unlocked Biscuits');
+
+      state.orders[0] = order;
+      const beforeTreats = state.treats;
+      const done = completeOrder(state, 0, () => 0.2);
+      assert(done.ok, 'Order completion should succeed');
+      assert(state.treats === beforeTreats + 40, 'Should award 40 treats');
+      assert(state.board[0].item === null && state.board[1].item === null, 'Matched tiles must be consumed');
+      assert(state.orders[0].id !== 'test_dup', 'Order slot should rotate');
+    });
+
+    test('Producer recycle is hard-blocked; item recycle pays Dog Treats', () => {
+      const state = createFreshState();
+      const prodRes = recycleTile(state, rcToIndex(4, 2));
+      assert(!prodRes.ok, 'Producers must never be recyclable');
+
+      const before = state.treats;
+      const itemRes = recycleTile(state, rcToIndex(2, 4)); // Tier 2 Biscuit
+      assert(itemRes.ok && state.treats > before, 'Regular item should recycle for Dog Treats');
+    });
+
+    test('Producers are permanently anchored and cannot be dragged or swapped', () => {
+      const state = createFreshState();
+      const prodIdx = rcToIndex(4, 2);
+      const emptyIdx = rcToIndex(4, 3);
+      const itemIdx = rcToIndex(3, 2);
+      const dragProd = moveOrMerge(state, prodIdx, emptyIdx);
+      assert(!dragProd.ok && dragProd.reason === 'producer_locked', 'Dragging producer must be blocked');
+      const swapOntoProd = moveOrMerge(state, itemIdx, prodIdx);
+      assert(!swapOntoProd.ok && swapOntoProd.reason === 'producer_locked', 'Swapping onto producer must be blocked');
+      assert(state.board[prodIdx].item.kind === 'producer', 'Producer must remain in original tile');
+    });
+
+    test('Mystery Chest overflow safely queues in Parcel Queue when board is full', () => {
+      const state = createFreshState();
+      // Fill every unlocked empty tile
+      for (const cell of state.board) {
+        if (!cell.locked && !cell.item) cell.item = { kind: 'item', chain: 'toy', tier: 1 };
+      }
+      state.bones = 20;
+      const chestRes = openMysteryChest(state, 'cozy_chest', () => 0.3);
+      assert(chestRes.ok, 'Chest should open');
+      assert(chestRes.queued.length === 4 && state.parcelQueue.length === 4, 'All 4 items should queue safely');
+
+      // Free 1 tile and claim parcel
+      state.board[rcToIndex(3, 2)].item = null;
+      const claimRes = claimParcel(state);
+      assert(claimRes.ok && state.parcelQueue.length === 3, 'Claim should place 1 parcel on empty tile');
+    });
+
+    test('Producer Upgrade increases Tier-2 spawn probability', () => {
+      const state = createFreshState();
+      state.bones = 30;
+      const up = upgradeProducer(state, 'toy');
+      assert(up.ok && state.producerLevels.toy === 2, 'Toy Basket should upgrade to Lv 2');
+      // With rng=0.05 (< 0.18), upgraded producer spawns Tier 2!
+      const tap = tapProducer(state, rcToIndex(4, 2), () => 0.05);
+      assert(tap.ok && tap.item.tier === 2, 'Upgraded producer should spawn Tier 2 on low RNG roll');
+    });
+
+    test('Story chapters unlock sequentially & first-time completion awards Golden Bones once', () => {
+      const state = createFreshState();
+      state.treats = 500;
+      const skip = unlockStoryChapter(state, 'ch2_mud');
+      assert(!skip.ok && skip.reason === 'previous_locked', 'Chapter 2 must be blocked before Chapter 1');
+
+      const ch1 = unlockStoryChapter(state, 'ch1_cafe');
+      assert(ch1.ok, 'Chapter 1 should unlock');
+      const bonesBefore = state.bones;
+      const fin1 = completeStoryChapter(state, 'ch1_cafe', 'puppy_eyes');
+      assert(fin1.ok && fin1.firstTime && state.bones === bonesBefore + fin1.bonesGained, 'First completion awards bones');
+
+      const fin2 = completeStoryChapter(state, 'ch1_cafe', 'zoomie_dash');
+      assert(fin2.ok && !fin2.firstTime && fin2.bonesGained === 0, 'Replay must not double-pay Golden Bones');
+    });
+
+    test('Dress-Up, Dog House, Treat Feeding & Snack Pouch Affinity work cleanly', () => {
+      const state = createFreshState();
+      state.treats = 500;
+      const buyHat = buyOrEquipCosmetic(state, 'dressup', 'hat_beanie');
+      assert(buyHat.ok && buyHat.purchased && state.equippedDressup.hat === 'hat_beanie', 'Beanie should purchase & equip');
+
+      const buyHouse = buyOrEquipCosmetic(state, 'house', 'house_cottage');
+      assert(buyHouse.ok && state.equippedHouse.house === 'house_cottage', 'Cottage should purchase & equip');
+
+      const stash = stashSnackFromBoard(state, rcToIndex(2, 4));
+      assert(stash.ok, 'Snack should stash into pouch');
+      const pouchFeed = feedPouchSnackToFarrah(state);
+      assert(pouchFeed.ok && pouchFeed.affinityGain > 0, 'Pouch snack should grant affinity');
+      const treatFeed = feedTreatToFarrah(state);
+      assert(treatFeed.ok && treatFeed.affinityGain > 0, 'Treat feeding should grant affinity');
+    });
+
+    test('sanitizeState protects against corrupted JSON, NaN/Infinity & prototype pollution', () => {
+      const evil = JSON.parse('{"treats":-999,"bones":"NaN","level":0,"__proto__":{"polluted":true},"ownedDressup":["fake_id","hat_beanie"]}');
+      const clean = sanitizeState(evil);
+      assert(clean.treats >= 0 && Number.isFinite(clean.treats), 'Treats must be sanitized');
+      assert(clean.bones >= 0 && Number.isFinite(clean.bones), 'Bones must be sanitized');
+      assert(clean.level >= 1, 'Level must be >= 1');
+      assert(!('polluted' in {}), 'Object prototype must not be polluted');
+      assert(clean.ownedDressup.includes('hat_beanie') && !clean.ownedDressup.includes('fake_id'), 'Only valid catalog IDs kept');
+    });
+
+    const listEl = document.getElementById('results');
+    const passed = results.filter((r) => r.ok).length;
+    const summaryEl = document.getElementById('summary');
+    summaryEl.className = passed === results.length ? 'summary pass' : 'summary fail';
+    summaryEl.textContent = `${passed} / ${results.length} tests passed`;
+
+    for (const r of results) {
+      const li = document.createElement('li');
+      li.className = r.ok ? 'ok' : 'err';
+      li.textContent = r.ok ? `✓ ${r.name}` : `✕ ${r.name} — ${r.error}`;
+      listEl.appendChild(li);
+    }
+    window.__FARRAH_TEST_SUMMARY__ = { passed, total: results.length, results };
+  </script>
+</body>
+</html>
