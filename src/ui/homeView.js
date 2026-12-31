@@ -15,8 +15,10 @@ import {
 } from '../data/balance.js';
 import { getChainItem } from '../data/chains.js';
 import {
+  COUTURE_SETS,
   DRESSUP_CATEGORIES,
   DRESSUP_ITEMS,
+  DRESSUP_MAP,
   FARRAH_MUNCH_QUIPS,
   FARRAH_PET_QUIPS,
   FARRAH_PLAY_QUIPS,
@@ -24,7 +26,9 @@ import {
   HOUSE_ITEMS,
   LILY_CATEGORIES,
   LILY_DRESSUP_ITEMS,
+  LILY_MAP,
 } from '../data/home.js';
+import { STORY_CHAPTERS } from '../data/story.js';
 import { HOUSE_BG_MAP, renderHomeSceneSvg } from '../art/svgHomeScene.js';
 import { LILY_3D_BASE_URL, renderLilyOverlaySvg } from '../art/svgLilyScene.js';
 import { getCatalogSwatchSvg, getUiIconSvg } from '../art/svgIcons.js';
@@ -42,6 +46,8 @@ const RARITY_LABELS = {
   rare: 'Rare',
   royal: 'Royal',
 };
+
+const CHAPTER_NUM_BY_ID = Object.fromEntries(STORY_CHAPTERS.map((c) => [c.id, c.number]));
 
 export class HomeView {
   constructor(store, uiHooks) {
@@ -73,6 +79,9 @@ export class HomeView {
     this.moodTimer = null;
     this.speechTimer = null;
     this.currentBgUrl = null;
+    this.lastHomeSvg = '';
+    this.lastLilySvg = '';
+    this.lastDrawerSig = '';
 
     /** @type {Record<string, string>} Live Try-On Preview overrides for Farrah */
     this.previewDressup = {};
@@ -371,9 +380,6 @@ export class HomeView {
     const state = this.store.getState();
     const showingLily = this.isShowingLily();
 
-    // Always render BOTH Farrah AND full-body 3D Lily right next to each other in the Home yard!
-    // In Lily Locker mode, expand the stage cleanly so Lily's FULL body (head to shoes!) takes center spotlight!
-    this.stageEl.classList.toggle('boutique-zoom', false);
     this.stageEl.classList.toggle('farrah-focus', this.mode === 'dressup' && !showingLily);
     this.stageEl.classList.toggle('lily-fullbody-focus', showingLily);
 
@@ -389,14 +395,22 @@ export class HomeView {
       }
     }
 
-    this.overlayEl.innerHTML = renderHomeSceneSvg(
+    const nextHomeSvg = renderHomeSceneSvg(
       state.equippedHouse,
       this.getActiveDressup(state),
       this.mood,
       state.toyBasket || []
     );
+    if (nextHomeSvg !== this.lastHomeSvg) {
+      this.lastHomeSvg = nextHomeSvg;
+      this.overlayEl.innerHTML = nextHomeSvg;
+    }
 
-    this.lilyOverlayEl.innerHTML = renderLilyOverlaySvg(this.getActiveLily(state));
+    const nextLilySvg = renderLilyOverlaySvg(this.getActiveLily(state));
+    if (nextLilySvg !== this.lastLilySvg) {
+      this.lastLilySvg = nextLilySvg;
+      this.lilyOverlayEl.innerHTML = nextLilySvg;
+    }
     this.renderPreviewBanner();
   }
 
@@ -486,18 +500,48 @@ export class HomeView {
           : state.equippedDressup;
     const previewMap = showingLily ? this.previewLily : this.previewDressup;
 
+    const unlockedChapters = state.unlockedChapters || [];
+    const partnerSets = new Set();
+    if (this.mode === 'dressup') {
+      const partnerEquip = showingLily ? this.getActiveDressup(state) : this.getActiveLily(state);
+      const partnerMap = showingLily ? DRESSUP_MAP : LILY_MAP;
+      for (const pid of Object.values(partnerEquip)) {
+        const pDef = partnerMap[pid];
+        if (pDef && pDef.set) partnerSets.add(pDef.set);
+      }
+    }
+
     const filtered = catalog.filter((item) => item.slot === this.activeSlot);
+    const drawerSig = [
+      this.mode,
+      this.lockerChar,
+      this.activeSlot,
+      state.level,
+      unlockedChapters.join(','),
+      [...partnerSets].sort().join(','),
+      equipped[this.activeSlot] || '',
+      previewMap[this.activeSlot] || '',
+      filtered.map((it) => `${owned.includes(it.id) ? 1 : 0}:${(it.currency === 'bones' ? state.bones : state.treats) >= it.cost ? 1 : 0}`).join(','),
+    ].join('|');
+    if (drawerSig === this.lastDrawerSig) return;
+    this.lastDrawerSig = drawerSig;
+
     this.catalogEl.textContent = '';
 
     for (const item of filtered) {
       const isOwned = owned.includes(item.id);
       const isEquipped = equipped[item.slot] === item.id;
       const isPreviewing = this.mode === 'dressup' && previewMap[item.slot] === item.id;
+      const isXpLocked = !isOwned && item.source === 'xp';
+      const isStoryLocked =
+        !isOwned && Boolean(item.storyChapter) && !unlockedChapters.includes(item.storyChapter);
       const canAfford =
         item.currency === 'bones' ? state.bones >= item.cost : state.treats >= item.cost;
 
       const card = document.createElement('div');
       card.className = `catalog-card boutique-card rarity-${item.rarity || 'basic'}`;
+      if (item.source === 'xp') card.classList.add('is-xp-card');
+      if (item.storyChapter) card.classList.add('is-story-drop');
       if (isEquipped) card.classList.add('equipped');
       if (isPreviewing) card.classList.add('previewing');
 
@@ -541,6 +585,16 @@ export class HomeView {
       noteEl.className = 'catalog-note';
       noteEl.textContent = item.note;
 
+      let setPill = null;
+      if (item.set && COUTURE_SETS[item.set]) {
+        const isTwinning = partnerSets.has(item.set);
+        setPill = document.createElement('div');
+        setPill.className = isTwinning ? 'duo-set-pill twinning' : 'duo-set-pill';
+        setPill.textContent = isTwinning
+          ? `Twinning · ${COUTURE_SETS[item.set].name}`
+          : COUTURE_SETS[item.set].name;
+      }
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'catalog-btn';
@@ -558,6 +612,25 @@ export class HomeView {
         btn.classList.add('is-owned');
         btn.textContent = 'Wear';
         btn.addEventListener('click', () => this.handleBuyOrEquip(catalogType, item));
+      } else if (isXpLocked) {
+        btn.classList.add('is-xp-locked');
+        btn.disabled = true;
+        const ic = document.createElement('span');
+        ic.className = 'ui-icon xs';
+        ic.innerHTML = getUiIconSvg('lock');
+        const tx = document.createElement('span');
+        tx.textContent = `Lv. ${item.unlockLevel} Only`;
+        btn.append(ic, tx);
+      } else if (isStoryLocked) {
+        const chNum = CHAPTER_NUM_BY_ID[item.storyChapter] || '?';
+        btn.classList.add('is-story-locked');
+        btn.disabled = true;
+        const ic = document.createElement('span');
+        ic.className = 'ui-icon xs';
+        ic.innerHTML = getUiIconSvg('lock');
+        const tx = document.createElement('span');
+        tx.textContent = `Unlock Ch. ${chNum}`;
+        btn.append(ic, tx);
       } else {
         btn.classList.add('is-buy');
         btn.disabled = !canAfford;
@@ -570,7 +643,11 @@ export class HomeView {
         btn.addEventListener('click', () => this.handleBuyOrEquip(catalogType, item));
       }
 
-      card.append(showcaseBtn, nameEl, noteEl, btn);
+      if (setPill) {
+        card.append(showcaseBtn, nameEl, noteEl, setPill, btn);
+      } else {
+        card.append(showcaseBtn, nameEl, noteEl, btn);
+      }
       this.catalogEl.appendChild(card);
     }
   }

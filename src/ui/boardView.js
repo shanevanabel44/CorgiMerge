@@ -33,7 +33,7 @@ import {
   claimParcel,
   completeOrder,
   findMergeHint,
-  matchOrderOnBoard,
+  matchAllOrdersOnBoard,
   moveOrMerge,
   recycleTile,
   stashSnackFromBoard,
@@ -73,8 +73,18 @@ export class BoardView {
 
     /** @type {HTMLElement[]} */
     this.tileEls = [];
+    /** @type {HTMLElement[]} */
+    this.tileContentEls = [];
+    /** @type {(HTMLElement | null)[]} */
+    this.tileBadgeEls = new Array(BOARD_SIZE).fill(null);
     /** @type {string[]} */
     this.tileSigs = new Array(BOARD_SIZE).fill('');
+    /** @type {string[]} */
+    this.orderSigs = [];
+    /** @type {HTMLElement[]} */
+    this.orderCardEls = [];
+    this.lastParcelSig = '';
+    this.lastInspectorSig = '';
 
     this.selectedIdx = null;
     this.pendingRecycleIdx = null;
@@ -195,6 +205,8 @@ export class BoardView {
   buildGridDom() {
     this.boardEl.textContent = '';
     this.tileEls = [];
+    this.tileContentEls = [];
+    this.tileBadgeEls = new Array(BOARD_SIZE).fill(null);
     for (let i = 0; i < BOARD_SIZE; i++) {
       const r = Math.floor(i / BOARD_COLS);
       const c = i % BOARD_COLS;
@@ -209,6 +221,7 @@ export class BoardView {
 
       this.boardEl.appendChild(tile);
       this.tileEls.push(tile);
+      this.tileContentEls.push(content);
     }
   }
 
@@ -247,12 +260,21 @@ export class BoardView {
   }
 
   onPointerDown(e) {
-    if (this.drag.pointerId !== null) return;
+    if (this.drag.pointerId !== null) {
+      if (this.drag.active) return;
+      // If spam-tapping a producer with two thumbs or rapid touches, don't drop the previous tap!
+      const prevIdx = this.drag.isProducer ? this.drag.fromIdx : null;
+      this.abortDrag();
+      if (prevIdx !== null) this.handleTileTap(prevIdx);
+    }
     const tileEl = e.target.closest('.tile');
     if (!tileEl) return;
 
     const idx = Number(tileEl.dataset.idx);
     if (!Number.isInteger(idx)) return;
+
+    // Prevent mobile double-tap zoom & text-selection heuristics on board tiles
+    if (e.cancelable) e.preventDefault();
 
     this.clearHint();
     this.resetIdleTimer();
@@ -266,9 +288,10 @@ export class BoardView {
       return;
     }
 
-    // All unlocked tiles (items, producers, AND Lucky Dog Bowls!) support tap OR 8px drag!
+    // All unlocked tiles support rapid tap OR drag (higher threshold on producers so spam-taps never misfire as drags!)
     this.drag.pointerId = e.pointerId;
     this.drag.fromIdx = idx;
+    this.drag.isProducer = cell.item.kind === 'producer';
     this.drag.startX = e.clientX;
     this.drag.startY = e.clientY;
     this.drag.curX = e.clientX;
@@ -285,7 +308,8 @@ export class BoardView {
 
     if (!this.drag.active) {
       const dist = Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY);
-      if (dist < DRAG_THRESHOLD_PX) return;
+      const threshold = this.drag.isProducer ? 18 : DRAG_THRESHOLD_PX;
+      if (dist < threshold) return;
       this.beginDrag();
     }
 
@@ -412,7 +436,10 @@ export class BoardView {
     const cell = state.board[idx];
     if (!cell) return;
 
-    this.selectTile(idx);
+    const alreadySelected = this.selectedIdx === idx;
+    if (!alreadySelected || cell.item?.kind !== 'producer') {
+      this.selectTile(idx);
+    }
 
     if (!cell.locked && cell.item && cell.item.kind === 'bowl') {
       audio.playBowlRip();
@@ -617,14 +644,15 @@ export class BoardView {
     }
   }
 
-  /** Targeted 63-cell diff render */
-  renderBoardTiles() {
+  /** Targeted 63-cell diff render (zero querySelector, shared single-pass order matches) */
+  renderBoardTiles(precomputedMatches = null) {
     const state = this.store.getState();
+    const matches = precomputedMatches || matchAllOrdersOnBoard(state.board, state.orders);
 
     const orderNeededSet = new Set();
-    for (const order of state.orders) {
-      const m = matchOrderOnBoard(state.board, order);
-      for (const idx of m.matchedIndices) orderNeededSet.add(idx);
+    for (let mIdx = 0; mIdx < matches.length; mIdx++) {
+      const list = matches[mIdx].matchedIndices;
+      for (let j = 0; j < list.length; j++) orderNeededSet.add(list[j]);
     }
 
     const hintSet = this.hintPair ? new Set(this.hintPair) : null;
@@ -645,10 +673,8 @@ export class BoardView {
       this.tileSigs[i] = sig;
 
       const tileEl = this.tileEls[i];
-      const r = Math.floor(i / BOARD_COLS);
-      const c = i % BOARD_COLS;
+      const content = this.tileContentEls[i];
 
-      tileEl.classList.toggle('alt', (r + c) % 2 === 1);
       tileEl.classList.toggle('locked-box', cell.locked === 'box');
       tileEl.classList.toggle('locked-fog', cell.locked === 'fog');
       tileEl.classList.toggle('is-producer', !cell.locked && cell.item?.kind === 'producer');
@@ -657,9 +683,9 @@ export class BoardView {
       tileEl.classList.toggle('hint-pulse', isHinted);
       tileEl.classList.toggle('order-needed', isNeeded);
 
-      const content = tileEl.querySelector('.tile-content');
-      for (const extra of tileEl.querySelectorAll('.producer-spark, .producer-pin, .tier-dot, .bowl-badge')) {
-        extra.remove();
+      if (this.tileBadgeEls[i]) {
+        this.tileBadgeEls[i].remove();
+        this.tileBadgeEls[i] = null;
       }
 
       if (cell.locked) {
@@ -678,12 +704,14 @@ export class BoardView {
         infSpan.textContent = '∞';
         spark.append(boltSpan, infSpan);
         tileEl.appendChild(spark);
+        this.tileBadgeEls[i] = spark;
       } else if (cell.item.kind === 'bowl') {
         content.innerHTML = getLuckyBowlSvg(cell.item.tier);
         const badge = document.createElement('span');
         badge.className = 'bowl-badge';
         badge.textContent = 'RIP!';
         tileEl.appendChild(badge);
+        this.tileBadgeEls[i] = badge;
       } else {
         content.innerHTML = getItemSvg(cell.item.chain, cell.item.tier);
         const dot = document.createElement('span');
@@ -697,6 +725,7 @@ export class BoardView {
           dot.textContent = String(cell.item.tier);
         }
         tileEl.appendChild(dot);
+        this.tileBadgeEls[i] = dot;
       }
 
       if (this.hoveredTileIdx === i && !this.drag.active) {
@@ -707,15 +736,24 @@ export class BoardView {
     }
   }
 
-  /** Render the 3 Tall Hero Dog Portrait Order Cards (supports 1, 2, or 3 item orders!) */
-  renderOrders() {
+  /** Diff-rendered Hero Dog Portrait Order Cards (zero rebuild when card state unchanged!) */
+  renderOrders(precomputedMatches = null) {
     const state = this.store.getState();
-    this.ordersEl.textContent = '';
+    const matches = precomputedMatches || matchAllOrdersOnBoard(state.board, state.orders);
+
+    if (this.orderCardEls.length !== state.orders.length) {
+      this.ordersEl.textContent = '';
+      this.orderCardEls = [];
+      this.orderSigs = [];
+    }
 
     state.orders.forEach((order, orderIdx) => {
       const dog = DOG_MAP[order.dogId];
       if (!dog) return;
-      const match = matchOrderOnBoard(state.board, order);
+      const match = matches[orderIdx];
+      const sig = `${order.id}|${order.dogId}|${order.rewardTreats}|${match.ready ? 1 : 0}|${match.reqStatus.join(',')}`;
+      if (sig === this.orderSigs[orderIdx] && this.orderCardEls[orderIdx]) return;
+      this.orderSigs[orderIdx] = sig;
 
       const card = document.createElement('div');
       card.className = match.ready ? 'order-card ready' : 'order-card';
@@ -817,14 +855,26 @@ export class BoardView {
       }
 
       card.append(heroBtn, scrim, topRow, bottomTray);
-      this.ordersEl.appendChild(card);
+      if (this.orderCardEls[orderIdx]) {
+        this.ordersEl.replaceChild(card, this.orderCardEls[orderIdx]);
+      } else {
+        this.ordersEl.appendChild(card);
+      }
+      this.orderCardEls[orderIdx] = card;
     });
   }
 
-  /** Render the Parcel Queue overflow tray if Mystery Chest items or Lucky Dog Bowls are waiting */
+  /** Render the Parcel Queue overflow tray (signature-diffed!) */
   renderParcelTray() {
     const state = this.store.getState();
     const queue = state.parcelQueue || [];
+    const nextItem = queue[0];
+    const sig = queue.length === 0
+      ? 'empty'
+      : `${queue.length}|${nextItem.kind}|${nextItem.chain || ''}|${nextItem.tier || 0}`;
+    if (sig === this.lastParcelSig) return;
+    this.lastParcelSig = sig;
+
     if (queue.length === 0) {
       this.parcelEl.classList.add('hidden');
       this.parcelEl.textContent = '';
@@ -834,7 +884,6 @@ export class BoardView {
     this.parcelEl.classList.remove('hidden');
     this.parcelEl.textContent = '';
 
-    const nextItem = queue[0];
     const isBowl = nextItem.kind === 'bowl';
     const def = !isBowl ? getChainItem(nextItem.chain, nextItem.tier) : null;
 
@@ -873,13 +922,18 @@ export class BoardView {
     this.parcelEl.append(info, btn);
   }
 
-  /** Render the bottom Item Inspector & Board-Full Safety strip */
+  /** Render the bottom Item Inspector & Board-Full Safety strip (signature-diffed!) */
   renderInspector() {
     const state = this.store.getState();
-    this.inspectorEl.textContent = '';
-
     const cell = this.selectedIdx !== null ? state.board[this.selectedIdx] : null;
     const isIdle = !cell || (!cell.locked && !cell.item);
+    const inspSig = isIdle
+      ? `idle|${state.clearedLockedCount}|${state.claimedMilestones.length}`
+      : `${this.selectedIdx}|${cell.locked}|${cell.item?.kind}|${cell.item?.chain || ''}|${cell.item?.tier || 0}|${cell.item?.kind === 'producer' ? state.producerLevels[cell.item.chain] || 1 : 0}|${this.pendingRecycleIdx === this.selectedIdx ? 1 : 0}`;
+    if (inspSig === this.lastInspectorSig) return;
+    this.lastInspectorSig = inspSig;
+
+    this.inspectorEl.textContent = '';
     this.inspectorEl.classList.toggle('is-idle', isIdle);
 
     if (isIdle) {
@@ -958,52 +1012,32 @@ export class BoardView {
       title.textContent = `${def.name} (Lv ${cell.item.tier}/${MAX_TIER})`;
       sub.textContent = nextDef ? `Merges into → ${nextDef.name}` : 'MAX Tier! Royal masterpiece';
 
-      if (cell.item.chain === 'snack') {
-        const feedBtn = document.createElement('button');
-        feedBtn.type = 'button';
-        feedBtn.className = 'insp-btn feed';
-        const cupIcon = document.createElement('span');
-        cupIcon.className = 'ui-icon xs';
-        cupIcon.innerHTML = getUiIconSvg('cupcake');
-        const cupText = document.createElement('span');
-        cupText.textContent = 'For Farrah';
-        feedBtn.append(cupIcon, cupText);
-        feedBtn.addEventListener('click', () => {
+      if (cell.item.chain === 'snack' || cell.item.chain === 'toy') {
+        const isSnack = cell.item.chain === 'snack';
+        const giftBtn = document.createElement('button');
+        giftBtn.type = 'button';
+        giftBtn.className = 'insp-btn feed';
+        const gIcon = document.createElement('span');
+        gIcon.className = 'ui-icon xs';
+        gIcon.innerHTML = getUiIconSvg(isSnack ? 'cupcake' : 'toyBasket');
+        const gText = document.createElement('span');
+        gText.textContent = 'For Farrah';
+        giftBtn.append(gIcon, gText);
+        giftBtn.addEventListener('click', () => {
           const res = this.store.mutate(
-            (s) => stashSnackFromBoard(s, this.selectedIdx),
+            (s) => (isSnack ? stashSnackFromBoard(s, this.selectedIdx) : stashToyFromBoard(s, this.selectedIdx)),
             ['board', 'orders', 'home']
           );
           if (res.ok) {
             audio.playYip();
-            this.uiHooks.showToast(`Added ${def.name} to Farrah’s Snack Pouch on Home!`);
+            this.uiHooks.showToast(
+              `Added ${def.name} to Farrah’s ${isSnack ? 'Snack Pouch' : 'Home Toy Basket'}!`
+            );
             this.selectedIdx = null;
             this.renderInspector();
           }
         });
-        actions.appendChild(feedBtn);
-      } else if (cell.item.chain === 'toy') {
-        const toyBtn = document.createElement('button');
-        toyBtn.type = 'button';
-        toyBtn.className = 'insp-btn feed';
-        const toyIcon = document.createElement('span');
-        toyIcon.className = 'ui-icon xs';
-        toyIcon.innerHTML = getUiIconSvg('toyBasket');
-        const toyText = document.createElement('span');
-        toyText.textContent = 'For Farrah';
-        toyBtn.append(toyIcon, toyText);
-        toyBtn.addEventListener('click', () => {
-          const res = this.store.mutate(
-            (s) => stashToyFromBoard(s, this.selectedIdx),
-            ['board', 'orders', 'home']
-          );
-          if (res.ok) {
-            audio.playYip();
-            this.uiHooks.showToast(`Added ${def.name} to Farrah’s Home Toy Basket!`);
-            this.selectedIdx = null;
-            this.renderInspector();
-          }
-        });
-        actions.appendChild(toyBtn);
+        actions.appendChild(giftBtn);
       }
 
       const treatVal = RECYCLE_TREATS_BY_TIER[cell.item.tier] || 1;
@@ -1041,9 +1075,11 @@ export class BoardView {
   }
 
   renderAll() {
-    this.renderOrders();
+    const state = this.store.getState();
+    const matches = matchAllOrdersOnBoard(state.board, state.orders);
+    this.renderOrders(matches);
     this.renderParcelTray();
-    this.renderBoardTiles();
+    this.renderBoardTiles(matches);
     this.renderInspector();
   }
 }

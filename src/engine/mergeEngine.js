@@ -392,10 +392,9 @@ export function openLuckyBowl(state, idx, rng = Math.random) {
 }
 
 /**
- * Multiset frequency matching for a Dog NPC order against UNLOCKED board tiles only.
- * Accurately handles duplicate item requests (e.g., 2× Paw Biscuit).
+ * Build a single-pass unlocked item frequency index (chain:tier -> board indices).
  */
-export function matchOrderOnBoard(board, order) {
+function indexUnlockedItems(board) {
   /** @type {Map<string, number[]>} */
   const available = new Map();
   for (let i = 0; i < board.length; i++) {
@@ -409,25 +408,46 @@ export function matchOrderOnBoard(board, order) {
     }
     list.push(i);
   }
+  return available;
+}
 
+function matchOrderWithIndex(available, order) {
+  /** @type {Map<string, number>} */
+  const usedCursor = new Map();
   const matchedIndices = [];
   const reqStatus = [];
   for (const req of order.reqs) {
     const key = `${req.chain}:${req.tier}`;
     const list = available.get(key);
-    if (list && list.length > 0) {
-      matchedIndices.push(list.shift());
+    const cur = usedCursor.get(key) || 0;
+    if (list && cur < list.length) {
+      matchedIndices.push(list[cur]);
+      usedCursor.set(key, cur + 1);
       reqStatus.push(true);
     } else {
       reqStatus.push(false);
     }
   }
-
   return {
     ready: reqStatus.length > 0 && reqStatus.every(Boolean),
     matchedIndices,
     reqStatus,
   };
+}
+
+/**
+ * Multiset frequency matching for a single Dog NPC order against UNLOCKED board tiles only.
+ */
+export function matchOrderOnBoard(board, order) {
+  return matchOrderWithIndex(indexUnlockedItems(board), order);
+}
+
+/**
+ * Single-pass batch matcher for all active orders (scans the 63-cell board ONCE!).
+ */
+export function matchAllOrdersOnBoard(board, orders) {
+  const available = indexUnlockedItems(board);
+  return orders.map((order) => matchOrderWithIndex(available, order));
 }
 
 /** Compute balanced Dog Treat & XP reward for a list of 1–3 order requirements */
@@ -556,29 +576,34 @@ export function recycleTile(state, idx) {
   return { ok: true, treats, removed };
 }
 
-/** Stash an unlocked Snack item from the board into Farrah's Snack Pouch */
-export function stashSnackFromBoard(state, idx) {
+function stashChainItem(state, idx, chain, listKey) {
   const cell = state.board[idx];
-  if (!cell || cell.locked || !cell.item || cell.item.kind !== 'item' || cell.item.chain !== 'snack') {
-    return { ok: false, reason: 'not_snack' };
+  if (!cell || cell.locked || !cell.item || cell.item.kind !== 'item' || cell.item.chain !== chain) {
+    return { ok: false, reason: `not_${chain}` };
   }
   const tier = cell.item.tier;
   cell.item = null;
-  state.snackPouch.push({ chain: 'snack', tier });
+  if (!state[listKey]) state[listKey] = [];
+  state[listKey].push({ chain, tier });
   return { ok: true, tier };
+}
+
+function popHighestTier(list) {
+  let bestIdx = 0;
+  for (let i = 1; i < list.length; i++) {
+    if (list[i].tier > list[bestIdx].tier) bestIdx = i;
+  }
+  return list.splice(bestIdx, 1)[0];
+}
+
+/** Stash an unlocked Snack item from the board into Farrah's Snack Pouch */
+export function stashSnackFromBoard(state, idx) {
+  return stashChainItem(state, idx, 'snack', 'snackPouch');
 }
 
 /** Stash an unlocked Toy item from the board into Farrah's Home Toy Basket */
 export function stashToyFromBoard(state, idx) {
-  const cell = state.board[idx];
-  if (!cell || cell.locked || !cell.item || cell.item.kind !== 'item' || cell.item.chain !== 'toy') {
-    return { ok: false, reason: 'not_toy' };
-  }
-  const tier = cell.item.tier;
-  cell.item = null;
-  if (!state.toyBasket) state.toyBasket = [];
-  state.toyBasket.push({ chain: 'toy', tier });
-  return { ok: true, tier };
+  return stashChainItem(state, idx, 'toy', 'toyBasket');
 }
 
 /** Feed Farrah using Dog Treats on the Home tab */
@@ -596,13 +621,7 @@ export function feedPouchSnackToFarrah(state) {
   if (!state.snackPouch || state.snackPouch.length === 0) {
     return { ok: false, reason: 'empty_pouch' };
   }
-  let bestIdx = 0;
-  for (let i = 1; i < state.snackPouch.length; i++) {
-    if (state.snackPouch[i].tier > state.snackPouch[bestIdx].tier) {
-      bestIdx = i;
-    }
-  }
-  const [snack] = state.snackPouch.splice(bestIdx, 1);
+  const snack = popHighestTier(state.snackPouch);
   const affinityGain = SNACK_AFFINITY_BY_TIER[snack.tier] || 6;
   const levelUps = awardAffinityXp(state, affinityGain);
   return { ok: true, snack, affinityGain, levelUps };
@@ -613,13 +632,7 @@ export function playToyFromBasket(state) {
   if (!state.toyBasket || state.toyBasket.length === 0) {
     return { ok: false, reason: 'empty_basket' };
   }
-  let bestIdx = 0;
-  for (let i = 1; i < state.toyBasket.length; i++) {
-    if (state.toyBasket[i].tier > state.toyBasket[bestIdx].tier) {
-      bestIdx = i;
-    }
-  }
-  const [toy] = state.toyBasket.splice(bestIdx, 1);
+  const toy = popHighestTier(state.toyBasket);
   const affinityGain = TOY_AFFINITY_BY_TIER[toy.tier] || 8;
   const levelUps = awardAffinityXp(state, affinityGain);
   return { ok: true, toy, affinityGain, levelUps };
@@ -753,6 +766,15 @@ export function buyOrEquipCosmetic(state, catalogType, itemId) {
 
   let purchased = false;
   if (!ownedList.includes(item.id)) {
+    // True XP Level-Up Exclusives cannot be bought early — unlocked via XP level-up!
+    if (item.source === 'xp') {
+      return { ok: false, reason: 'xp_exclusive', unlockLevel: item.unlockLevel || 2 };
+    }
+    // Story Drop Couture unlocks for Dog Treat purchase once its Story Chapter is unlocked!
+    if (item.storyChapter && !(state.unlockedChapters || []).includes(item.storyChapter)) {
+      return { ok: false, reason: 'story_locked', storyChapter: item.storyChapter };
+    }
+
     if (item.currency === 'bones') {
       if (state.bones < item.cost) return { ok: false, reason: 'insufficient_bones' };
       state.bones -= item.cost;

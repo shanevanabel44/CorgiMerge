@@ -1,10 +1,10 @@
 /**
  * FarrahMerge — Hybrid Character Portrait System
- * - Serves lush AI-illustrated 2.5D coastal-cozy portraits (`assets/dogs/*.jpg`, `assets/chars/lily.jpg`)
- * - Ultra-detailed glossy 2.5D SVG portraits for Farrah (5 live expressions) & Colette the Fancy Poodle
+ * - Serves AI-illustrated dog portraits (`assets/dogs/*.jpg`) & 3D animated Lily (`assets/chars/lily_3d_fullbody.png`)
+ * - Glossy 2.5D SVG portraits for Farrah (5 live expressions), Colette & 19 stylized neighborhood dogs
  */
 
-import { cachedSvg, wrapSvg, glossDot, sparkle, INK } from './svgPrimitives.js';
+import { cachedSvg, wrapSvg, sparkle, INK } from './svgPrimitives.js';
 import { DOG_MAP } from '../data/dogs.js';
 
 const S = `stroke="${INK}" stroke-width="2.2"`;

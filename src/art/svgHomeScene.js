@@ -7,7 +7,7 @@
  * - All 20 boutique-quality wearable layers (including 4 showstopper cosmetics!) + Styled Sparkle Aura
  */
 
-import { INK, sparkle } from './svgPrimitives.js';
+import { cachedSvg, INK, sparkle } from './svgPrimitives.js';
 import { DRESSUP_ITEMS } from '../data/home.js';
 
 const S = `stroke="${INK}" stroke-width="2.1"`;
@@ -434,6 +434,100 @@ function renderOutfitLayer(outfitId) {
         ${sparkle(177, 192, 4, '#FFF8D0')}${sparkle(223, 192, 4, '#FFF8D0')}
       </g>`;
 
+    case 'outfit_tweed_vest': // Ch.1 Café Couture: Parisian Bouclé Tweed Vest + Gold Buttons
+      return `<g>
+        <path d="M164 171 C160 194 171 206 200 206 C229 206 240 194 236 171 Q200 179 164 171 Z" fill="url(#fm-3d-blush)" ${S}/>
+        <path d="M164 171 C160 194 171 206 200 206 C229 206 240 194 236 171 Q200 179 164 171 Z" fill="url(#fm-pat-tweed)"/>
+        <path d="M166 198 Q200 206 234 198" stroke="url(#fm-3d-gold)" stroke-width="3"/>
+        <line x1="200" y1="176" x2="200" y2="205" stroke="url(#fm-3d-gold)" stroke-width="2.2"/>
+        <circle cx="192" cy="184" r="2.6" fill="url(#fm-3d-gold)" ${S_THIN}/>
+        <circle cx="208" cy="184" r="2.6" fill="url(#fm-3d-gold)" ${S_THIN}/>
+        <circle cx="192" cy="195" r="2.6" fill="url(#fm-3d-gold)" ${S_THIN}/>
+        <circle cx="208" cy="195" r="2.6" fill="url(#fm-3d-gold)" ${S_THIN}/>
+      </g>`;
+
+    case 'outfit_duck_poncho': // Ch.2 Puddle Glam: Glossy Turquoise Rain Poncho + Rubber Duck Crest
+      return `<g>
+        <path d="M160 170 C152 195 166 208 200 208 C234 208 248 195 240 170 Q200 180 160 170 Z" fill="url(#fm-3d-turq)" ${S}/>
+        <path d="M162 199 Q200 208 238 199" stroke="url(#fm-3d-gold)" stroke-width="3.6"/>
+        <circle cx="200" cy="190" r="6.5" fill="url(#fm-pal-gold)" ${S_THIN}/>
+        <polygon points="205,189 211,191 205,193" fill="url(#fm-pal-coral)"/>
+        <circle cx="202" cy="188" r="1.2" fill="${INK}"/>
+        <ellipse cx="176" cy="181" rx="6" ry="2.2" transform="rotate(-16 176 181)" fill="rgba(255,255,255,0.62)"/>
+      </g>`;
+
+    case 'outfit_picnic_dress': // Ch.3 Picnic Soirée: Coral Gingham Ruffle Dress + Lace Hem
+      return `<g>
+        <path d="M162 170 C156 196 168 208 200 208 C232 208 244 196 238 170 Q200 178 162 170 Z" fill="url(#fm-3d-coral)" ${S}/>
+        <path d="M162 170 C156 196 168 208 200 208 C232 208 244 196 238 170 Q200 178 162 170 Z" fill="url(#fm-pat-gingham)"/>
+        <path d="M163 200 Q175 207 187 201 Q200 208 213 201 Q225 207 237 200" stroke="#FFFDF8" stroke-width="4" fill="none"/>
+        <rect x="172" y="180" width="56" height="5" rx="2.5" fill="#FFFDF8" ${S_THIN}/>
+        <circle cx="200" cy="182.5" r="4" fill="url(#fm-pal-berry)" ${S_THIN}/>
+      </g>`;
+
+    case 'outfit_shearling_parka': // Ch.4 Lodge Luxury: Warm Suede Coat + Plush Cream Fleece Trim
+      return `<g>
+        <path d="M162 170 C158 194 170 207 200 207 C230 207 242 194 238 170 Z" fill="url(#fm-3d-leather)" ${S}/>
+        <path d="M168 169 Q200 180 232 169 C234 176 230 181 224 182 Q200 189 176 182 C170 181 166 176 168 169 Z" fill="url(#fm-3d-shearling)" ${S_THIN}/>
+        <path d="M165 199 Q200 208 235 199" stroke="url(#fm-3d-shearling)" stroke-width="6"/>
+        <line x1="196" y1="186" x2="204" y2="186" stroke="url(#fm-3d-gold)" stroke-width="2.6"/>
+        <line x1="196" y1="194" x2="204" y2="194" stroke="url(#fm-3d-gold)" stroke-width="2.6"/>
+      </g>`;
+
+    case 'outfit_silk_kimono': // Ch.5 Salon Atelier: Lavender Resort Silk Kimono + Rose-Gold Obi Sash
+      return `<g>
+        <path d="M162 170 C157 195 169 207 200 207 C231 207 243 195 238 170 Z" fill="url(#fm-3d-lavender)" ${S}/>
+        <path d="M174 170 L200 194 L226 170" stroke="url(#fm-3d-rosegold)" stroke-width="4" fill="none"/>
+        <rect x="166" y="187" width="68" height="8" rx="3.5" fill="url(#fm-3d-rosegold)" ${S_THIN}/>
+        <circle cx="200" cy="191" r="4.5" fill="url(#fm-pal-pearl)"/>
+        <circle cx="179" cy="182" r="3" fill="#FFFDF8" opacity="0.85"/><circle cx="221" cy="182" r="3" fill="#FFFDF8" opacity="0.85"/>
+      </g>`;
+
+    case 'outfit_varsity': // Ch.6 Runway Rebel: Teal Varsity Bomber + Cream Sleeves & Gold F-Patch
+      return `<g>
+        <path d="M163 170 C159 193 170 206 200 206 C230 206 241 193 237 170 Z" fill="url(#fm-3d-turq)" ${S}/>
+        <path d="M163 172 C158 184 162 196 174 198 L176 175 Z" fill="url(#fm-3d-ivory)" ${S_THIN}/>
+        <path d="M237 172 C242 184 238 196 226 198 L224 175 Z" fill="url(#fm-3d-ivory)" ${S_THIN}/>
+        <path d="M168 198 Q200 206 232 198" stroke="#FFFDF8" stroke-width="3.5"/>
+        <circle cx="212" cy="187" r="6" fill="url(#fm-3d-gold)" ${S_THIN}/>
+        <circle cx="212" cy="187" r="2.6" fill="url(#fm-3d-turq)"/>
+      </g>`;
+
+    case 'outfit_cupcake_cape': // Ch.7 Bake-Off Couture: Berry Velvet Cupcake Cape + Frosting Scallops
+      return `<g>
+        <path d="M160 170 C153 194 165 208 200 208 C235 208 247 194 240 170 Q200 182 160 170 Z" fill="url(#fm-3d-berry)" ${S}/>
+        <path d="M162 197 Q172 206 182 199 Q191 207 200 200 Q209 207 218 199 Q228 206 238 197" stroke="#FFF8EC" stroke-width="4.5" fill="none"/>
+        <circle cx="184" cy="187" r="2.3" fill="#FFE675"/><circle cx="216" cy="187" r="2.3" fill="#7BF0F2"/><circle cx="200" cy="193" r="2.5" fill="#FF9EB5"/>
+        <circle cx="200" cy="176" r="4.5" fill="url(#fm-3d-gold)" ${S_THIN}/>
+      </g>`;
+
+    case 'outfit_coronation': // Ch.8 Moonlight Gala: Royal Crimson Velvet Coronation Robe + Ermine Fur
+      return `<g>
+        <path d="M159 170 C152 195 166 209 200 209 C234 209 248 195 241 170 Q200 183 159 170 Z" fill="url(#fm-3d-crimson)" ${S}/>
+        <path d="M162 198 Q200 209 238 198" stroke="url(#fm-3d-shearling)" stroke-width="7"/>
+        <circle cx="178" cy="201" r="1.6" fill="#2A1812"/><circle cx="200" cy="203" r="1.6" fill="#2A1812"/><circle cx="222" cy="201" r="1.6" fill="#2A1812"/>
+        <circle cx="200" cy="176" r="5.5" fill="url(#fm-3d-gold)" ${S_THIN}/>
+        ${sparkle(178, 187, 4.5, '#FFF8D0')}${sparkle(222, 187, 4.5, '#FFF8D0')}
+      </g>`;
+
+    case 'outfit_gold_varsity': // Lv.17 XP Exclusive: Black & Metallic Gold Champion Bomber
+      return `<g>
+        <path d="M163 170 C159 194 170 207 200 207 C230 207 241 194 237 170 Z" fill="url(#fm-3d-blackleather)" ${S}/>
+        <path d="M163 172 C158 184 162 196 174 198 L176 175 Z" fill="url(#fm-3d-gold)" ${S_THIN}/>
+        <path d="M237 172 C242 184 238 196 226 198 L224 175 Z" fill="url(#fm-3d-gold)" ${S_THIN}/>
+        <path d="M168 199 Q200 207 232 199" stroke="url(#fm-3d-gold)" stroke-width="3.6"/>
+        <polygon points="200,179 203,186 210,186 205,190 207,197 200,193 193,197 195,190 190,186 197,186" fill="url(#fm-3d-gold)"/>
+      </g>`;
+
+    case 'outfit_fur_mantle': // Lv.21 XP Exclusive: Midnight Velvet Imperial Fur Mantle + Diamond Clasp
+      return `<g>
+        <path d="M159 170 C152 195 166 209 200 209 C234 209 248 195 241 170 Q200 183 159 170 Z" fill="url(#fm-3d-midnight)" ${S}/>
+        <path d="M159 170 C152 195 166 209 200 209 C234 209 248 195 241 170 Q200 183 159 170 Z" fill="url(#fm-pat-sequin)"/>
+        <path d="M166 168 Q200 181 234 168 C236 176 231 182 224 183 Q200 190 176 183 C169 182 164 176 166 168 Z" fill="url(#fm-3d-shearling)" ${S_THIN}/>
+        <polygon points="200,173 206,180 200,187 194,180" fill="#FFFFFF" stroke="url(#fm-3d-gold)" stroke-width="1.6"/>
+        ${sparkle(178, 194, 4.5, '#FFFFFF')}${sparkle(222, 194, 4.5, '#FFF8D0')}
+      </g>`;
+
     default:
       return '';
   }
@@ -509,6 +603,62 @@ function renderNeckLayer(neckId) {
         </g>
       </g>`;
 
+    case 'neck_espresso_scarf': // Ch.1 Café Couture: Espresso Silk Ascot Knot
+      return `<g>
+        <path d="M171 166 Q200 176 229 166 L227 174 Q200 184 173 174 Z" fill="url(#fm-3d-espresso)" ${S}/>
+        <path d="M196 178 L188 197 L198 195 L202 180 Z" fill="url(#fm-3d-espresso)" ${S_THIN}/>
+        <path d="M204 178 L213 196 L203 194 L199 180 Z" fill="url(#fm-3d-champagne)" ${S_THIN}/>
+        <circle cx="200" cy="179" r="5" fill="url(#fm-3d-gold)" ${S_THIN}/>
+      </g>`;
+
+    case 'neck_gingham_bow': // Ch.3 Picnic Soirée: Coral Check Satin Bow
+      return `<g>
+        <path d="M172 167 Q200 176 228 167 L226 173 Q200 182 174 173 Z" fill="url(#fm-3d-coral)" ${S_THIN}/>
+        <g transform="translate(200, 177)">
+          <path d="M-21 -8 C-24 1 -20 10 -3 3 L3 3 C20 10 24 1 21 -8 C14 -12 4 -4 0 -1 C-4 -4 -14 -12 -21 -8 Z" fill="url(#fm-3d-coral)" ${S}/>
+          <path d="M-21 -8 C-24 1 -20 10 -3 3 L3 3 C20 10 24 1 21 -8 C14 -12 4 -4 0 -1 C-4 -4 -14 -12 -21 -8 Z" fill="url(#fm-pat-gingham)"/>
+          <circle cx="0" cy="0" r="4.5" fill="#FFFDF8" ${S_THIN}/>
+        </g>
+      </g>`;
+
+    case 'neck_diamond_choker': // Ch.5 Salon Atelier: Sparkling Baguette Diamond Choker
+      return `<g>
+        <path d="M171 167 Q200 177 229 167 L227 174 Q200 184 173 174 Z" fill="url(#fm-3d-silver)" ${S_THIN}/>
+        ${[179, 189, 200, 211, 221]
+          .map((x, i) => {
+            const dy = [2, 4.5, 5.5, 4.5, 2][i];
+            return `<polygon points="${x},${167 + dy} ${x + 3.6},${171 + dy} ${x},${175 + dy} ${x - 3.6},${171 + dy}" fill="#FFFFFF" stroke="#8CA6C8" stroke-width="1.2"/>`;
+          })
+          .join('')}
+        ${sparkle(200, 178, 5.5, '#FFFFFF')}
+      </g>`;
+
+    case 'neck_gold_chain': // Ch.6 Runway Rebel: Chunky Cuban-Link Gold Chain + Paw Charm
+      return `<g>
+        <path d="M172 168 Q200 181 228 168" stroke="url(#fm-3d-gold)" stroke-width="6.5" stroke-dasharray="6 3" fill="none"/>
+        <path d="M172 168 Q200 181 228 168" stroke="${INK}" stroke-width="1.4" stroke-dasharray="6 3" fill="none"/>
+        <circle cx="200" cy="187" r="7.5" fill="url(#fm-3d-gold)" ${S_THIN}/>
+        <circle cx="200" cy="188" r="2.6" fill="#5A3008"/><circle cx="197" cy="184.5" r="1.3" fill="#5A3008"/><circle cx="203" cy="184.5" r="1.3" fill="#5A3008"/>
+      </g>`;
+
+    case 'neck_crystal_bow': // Ch.8 Moonlight Gala: Midnight Satin Tuxedo Bow + Diamond Center
+      return `<g>
+        <path d="M172 167 Q200 176 228 167 L226 173 Q200 182 174 173 Z" fill="url(#fm-3d-midnight)" ${S_THIN}/>
+        <g transform="translate(200, 176)">
+          <path d="M-22 -8 C-25 1 -21 10 -3 3 L3 3 C21 10 25 1 22 -8 C14 -12 4 -4 0 -1 C-4 -4 -14 -12 -22 -8 Z" fill="url(#fm-3d-midnight)" ${S}/>
+          <polygon points="0,-6 5,0 0,6 -5,0" fill="#FFFFFF" stroke="url(#fm-3d-silver)" stroke-width="1.4"/>
+          ${sparkle(0, 0, 5.5, '#FFFFFF')}
+        </g>
+      </g>`;
+
+    case 'neck_ruby_locket': // Lv.15 XP Exclusive: Gold Velvet Collar + Glowing Ruby Heart Pendant
+      return `<g>
+        <path d="M171 167 Q200 177 229 167 L227 174 Q200 184 173 174 Z" fill="url(#fm-3d-crimson)" ${S}/>
+        <path d="M174 171 Q200 180 226 171" stroke="url(#fm-3d-gold)" stroke-width="2" fill="none"/>
+        <path d="M200 194 C191 188 190 180 195 178 C197.8 176.8 199.5 179.5 200 181 C200.5 179.5 202.2 176.8 205 178 C210 180 209 188 200 194 Z" fill="url(#fm-3d-crimson)" stroke="url(#fm-3d-gold)" stroke-width="2"/>
+        ${sparkle(200, 184, 5, '#FFF8D0')}
+      </g>`;
+
     default:
       return '';
   }
@@ -556,6 +706,29 @@ function renderEyewearLayer(eyeId) {
         <polygon points="185,135 187.5,140.5 193,140.5 188.8,144 190.2,149 185,146 179.8,149 181.2,144 177,140.5 182.5,140.5" fill="url(#fm-pal-lavender)"/>
         <polygon points="215,135 217.5,140.5 223,140.5 218.8,144 220.2,149 215,146 209.8,149 211.2,144 207,140.5 212.5,140.5" fill="url(#fm-pal-lavender)"/>
         <line x1="195" y1="141" x2="205" y2="141" stroke="url(#fm-pal-gold)" stroke-width="2.6"/>
+      </g>`;
+
+    case 'eye_splash_goggles': // Ch.2 Puddle Glam: Aqua Puddle-Proof Swim Goggles
+      return `<g>
+        <line x1="168" y1="142" x2="232" y2="142" stroke="url(#fm-3d-gold)" stroke-width="3.6"/>
+        <ellipse cx="185" cy="143" rx="12" ry="9" fill="rgba(54,232,238,0.68)" stroke="url(#fm-3d-turq)" stroke-width="3.6"/>
+        <ellipse cx="215" cy="143" rx="12" ry="9" fill="rgba(54,232,238,0.68)" stroke="url(#fm-3d-turq)" stroke-width="3.6"/>
+        <path d="M179 139 L187 137 M209 139 L217 137" stroke="#FFFFFF" stroke-width="2.2"/>
+      </g>`;
+
+    case 'eye_mirror_visor': // Ch.6 Runway Rebel: Iridescent Futuristic Shield Visor
+      return `<g>
+        <path d="M170 135 Q200 131 230 135 L226 150 Q212 154 202 147 L198 147 Q188 154 174 150 Z" fill="url(#fm-3d-lavender)" stroke="url(#fm-3d-turq)" stroke-width="2.8"/>
+        <path d="M177 146 L195 136 M206 146 L224 136" stroke="rgba(255,255,255,0.75)" stroke-width="2.4"/>
+        ${sparkle(226, 136, 4.2, '#FFFFFF')}
+      </g>`;
+
+    case 'eye_diamond_shades': // Lv.19 XP Exclusive: Rose-Gold Crystal Butterfly Shades
+      return `<g>
+        <path d="M168 133 C178 130 193 135 196 143 C194 153 185 156 177 151 C170 147 167 140 168 133 Z" fill="url(#fm-3d-rosegold)" stroke="url(#fm-3d-gold)" stroke-width="2.4"/>
+        <path d="M232 133 C222 130 207 135 204 143 C206 153 215 156 223 151 C230 147 233 140 232 133 Z" fill="url(#fm-3d-rosegold)" stroke="url(#fm-3d-gold)" stroke-width="2.4"/>
+        <line x1="196" y1="143" x2="204" y2="143" stroke="url(#fm-3d-gold)" stroke-width="2.6"/>
+        ${sparkle(170, 134, 4.5, '#FFFFFF')}${sparkle(230, 134, 4.5, '#FFFFFF')}
       </g>`;
 
     default:
@@ -652,6 +825,72 @@ function renderHatLayer(hatId) {
         <circle cx="200" cy="112" r="4.8" fill="url(#fm-pal-gold)" ${S_THIN}/>
       </g>`;
 
+    case 'hat_croissant': // Ch.1 Café Couture: Flaky Golden Croissant Plush Beret
+      return `<g transform="translate(200, 112) rotate(-6)">
+        <path d="M-28 6 C-26 -14 -8 -18 0 -18 C8 -18 26 -14 28 6 C22 12 16 6 12 9 C6 13 -6 13 -12 9 C-16 6 -22 12 -28 6 Z" fill="url(#fm-pal-biscuit)" ${S}/>
+        <path d="M-14 -14 Q-12 0 -11 9 M0 -18 L0 11 M14 -14 Q12 0 11 9" stroke="#A65E18" stroke-width="2"/>
+        <ellipse cx="-6" cy="-9" rx="6" ry="2.2" fill="rgba(255,255,255,0.48)"/>
+      </g>`;
+
+    case 'hat_daisy_visor': // Ch.3 Picnic Soirée: Woven Straw Visor + Daisy Trim
+      return `<g>
+        <path d="M174 117 Q200 109 226 117 L232 124 Q200 118 168 124 Z" fill="url(#fm-pal-biscuit)" ${S}/>
+        <path d="M175 113 Q200 107 225 113 L225 118 Q200 112 175 118 Z" fill="url(#fm-3d-blush)" ${S_THIN}/>
+        <circle cx="187" cy="113" r="4.5" fill="#FFFFFF" ${S_THIN}/><circle cx="187" cy="113" r="2" fill="url(#fm-pal-gold)"/>
+        <circle cx="213" cy="113" r="4.5" fill="#FFFFFF" ${S_THIN}/><circle cx="213" cy="113" r="2" fill="url(#fm-pal-gold)"/>
+      </g>`;
+
+    case 'hat_trapper': // Ch.4 Lodge Luxury: Plaid Trapper Hat + Fluffy Faux-Fur Earflaps
+      return `<g>
+        <path d="M174 118 C174 96 226 96 226 118 Z" fill="url(#fm-3d-crimson)" ${S}/>
+        <path d="M174 118 C174 96 226 96 226 118 Z" fill="url(#fm-pat-plaid)"/>
+        <rect x="176" y="109" width="48" height="11" rx="5.5" fill="url(#fm-3d-shearling)" ${S_THIN}/>
+        <ellipse cx="173" cy="122" rx="6" ry="11" fill="url(#fm-3d-shearling)" ${S_THIN}/>
+        <ellipse cx="227" cy="122" rx="6" ry="11" fill="url(#fm-3d-shearling)" ${S_THIN}/>
+      </g>`;
+
+    case 'hat_salon_turban': // Ch.5 Salon Atelier: Rose-Gold Satin Turban + Pearl Brooch
+      return `<g>
+        <path d="M175 119 C173 95 227 95 225 119 Q200 124 175 119 Z" fill="url(#fm-3d-rosegold)" ${S}/>
+        <path d="M177 107 Q200 118 223 107 M182 100 Q200 111 218 100" stroke="rgba(255,255,255,0.45)" stroke-width="2" fill="none"/>
+        <circle cx="200" cy="111" r="5" fill="url(#fm-pal-pearl)" ${S_THIN}/>
+        ${sparkle(200, 102, 4.5, '#FFF8D0')}
+      </g>`;
+
+    case 'hat_chef_toque': // Ch.7 Bake-Off Couture: Puffy Patisserie Chef Toque + Gold Band
+      return `<g>
+        <circle cx="187" cy="98" r="11" fill="#FFFFFF" ${S}/>
+        <circle cx="213" cy="98" r="11" fill="#FFFFFF" ${S}/>
+        <circle cx="200" cy="92" r="12.5" fill="#FFFFFF" ${S}/>
+        <rect x="180" y="102" width="40" height="17" rx="3" fill="#FFFDF8" ${S}/>
+        <rect x="180" y="113" width="40" height="6" rx="2" fill="url(#fm-3d-gold)" ${S_THIN}/>
+      </g>`;
+
+    case 'hat_diamond_tiara': // Ch.8 Moonlight Gala: Crystalline Diamond Star Tiara
+      return `<g>
+        <path d="M179 119 Q200 113 221 119" stroke="url(#fm-3d-silver)" stroke-width="4" fill="none"/>
+        <polygon points="181,118 187,104 194,112 200,95 206,112 213,104 219,118" fill="url(#fm-3d-silver)" ${S_THIN}/>
+        <polygon points="200,91 203.5,97 200,103 196.5,97" fill="#FFFFFF"/>
+        ${sparkle(200, 91, 5.5, '#FFFFFF')}${sparkle(186, 103, 4, '#C8FCFD')}${sparkle(214, 103, 4, '#C8FCFD')}
+      </g>`;
+
+    case 'hat_emerald_crown': // Lv.13 XP Exclusive: Emerald Imperial Velvet Crown
+      return `<g>
+        <path d="M185 117 C187 99 213 99 215 117 Z" fill="url(#fm-3d-emerald)" ${S_THIN}/>
+        <polygon points="180,120 183,97 193,109 200,90 207,109 217,97 220,120" fill="url(#fm-3d-gold)" ${S}/>
+        <rect x="180" y="114" width="40" height="7" rx="3" fill="url(#fm-3d-gold)" ${S_THIN}/>
+        <polygon points="200,106 204,111 200,116 196,111" fill="url(#fm-3d-emerald)" ${S_THIN}/>
+        ${sparkle(200, 88, 5, '#FFF8D0')}
+      </g>`;
+
+    case 'hat_celestial_halo': // Lv.23 XP Exclusive: Radiant Diamond Celestial Star Halo
+      return `<g transform="translate(200, 114)">
+        <path d="M-24 4 Q0 -4 24 4" stroke="url(#fm-3d-gold)" stroke-width="3.6" fill="none"/>
+        <path d="M-20 1 L-26 -11 M-10 -2 L-13 -17 M0 -3 L0 -22 M10 -2 L13 -17 M20 1 L26 -11" stroke="url(#fm-3d-gold)" stroke-width="2.4"/>
+        <circle cx="0" cy="-22" r="3.4" fill="#FFFFFF"/>
+        ${sparkle(0, -23, 6, '#FFFFFF')}${sparkle(-18, -12, 4.5, '#FFF8D0')}${sparkle(18, -12, 4.5, '#FFF8D0')}
+      </g>`;
+
     default:
       return '';
   }
@@ -719,7 +958,11 @@ function renderToyBasketProp(toyBasket = []) {
  * @param {Array<{ chain: string, tier: number }>} [toyBasket=[]]
  */
 export function renderHomeSceneSvg(homeEquip, dressEquip, mood = 'idle', toyBasket = []) {
-  const eyes =
+  const toyCount = Math.min(3, toyBasket.length);
+  const maxToyTier = toyCount > 0 ? Math.min(3, Math.max(...toyBasket.map((t) => t.tier || 1))) : 0;
+  const key = `home_scene:${homeEquip.house}:${homeEquip.bed}:${homeEquip.rug}:${homeEquip.yard}|${dressEquip.hat}:${dressEquip.neck}:${dressEquip.outfit}:${dressEquip.eyewear}|${mood}|${toyCount}:${maxToyTier}`;
+  return cachedSvg(key, () => {
+    const eyes =
     mood === 'happy' || mood === 'munch'
       ? `<path d="M180 143 Q185.5 136.5 191 143" ${S}/><path d="M209 143 Q214.5 136.5 220 143" ${S}/>`
       : `<circle cx="185.5" cy="143" r="5.3" fill="#462413"/><circle cx="214.5" cy="143" r="5.3" fill="#462413"/>
@@ -801,4 +1044,5 @@ export function renderHomeSceneSvg(homeEquip, dressEquip, mood = 'idle', toyBask
       ${renderHatLayer(dressEquip.hat)}
     </g>
   </svg>`;
+  });
 }
