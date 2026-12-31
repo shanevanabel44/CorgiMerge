@@ -66,22 +66,18 @@ function mountMobileZoomGuard() {
     document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
   }
 
-  // Fallback for older iOS Safari rapid double-taps on non-interactive surfaces or board tiles
+  // Fallback for older iOS Safari rapid double-taps on non-interactive background surfaces
+  // (board tiles handle zero-zoom natively via touch-action: none + pointerdown preventDefault)
   let lastTouchEnd = 0;
   document.addEventListener('touchend', (e) => {
     if (e.touches && e.touches.length > 0) return;
     const target = e.target instanceof Element ? e.target : null;
-    if (target && target.closest('input, textarea, select, a')) return;
+    if (target && target.closest('#merge-board, button, input, textarea, select, a')) return;
 
     const now = performance.now();
     const isRapid = now - lastTouchEnd <= 320;
     lastTouchEnd = now;
-    if (!isRapid) return;
-
-    // On merge board (Pointer Events) or non-button surfaces, cancel Safari's double-tap zoom cleanly
-    if (target && target.closest('#merge-board')) {
-      e.preventDefault();
-    } else if (!target || !target.closest('button')) {
+    if (isRapid) {
       e.preventDefault();
     }
   }, { passive: false });
