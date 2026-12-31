@@ -3008,6 +3008,118 @@ button:disabled {
   flex: 1;
 }
 
+/* ==========================================================================
+   Mega Couture Wardrobe — Holographic Shimmer Cards, Duo Sets, NEW & Locks
+   ========================================================================== */
+.boutique-card {
+  overflow: hidden;
+}
+.boutique-card.rarity-rare::after,
+.boutique-card.rarity-royal::after,
+.boutique-card.is-xp-card::after,
+.story-rack-card.is-new-drop::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    112deg,
+    rgba(255, 255, 255, 0) 36%,
+    rgba(255, 255, 255, 0.42) 48%,
+    rgba(255, 245, 196, 0.56) 52%,
+    rgba(255, 255, 255, 0) 64%
+  );
+  transform: translate3d(-120%, 0, 0);
+  animation: coutureShimmer 4.2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+.boutique-card.rarity-rare::after {
+  animation-duration: 5.2s;
+  opacity: 0.7;
+}
+.boutique-card.is-xp-card {
+  background: linear-gradient(180deg, #FDFBFF 0%, #EFE6FF 100%);
+  border-color: #C4A6FF;
+  box-shadow: 0 3px 0 rgba(110, 73, 217, 0.28), 0 0 10px rgba(155, 118, 255, 0.22);
+}
+.boutique-card.is-xp-card .boutique-showcase {
+  background: radial-gradient(circle at 50% 42%, #FFFFFF 0%, #E9DBFF 70%, #D3BAFF 100%);
+}
+@keyframes coutureShimmer {
+  0%, 58% { transform: translate3d(-120%, 0, 0); }
+  100% { transform: translate3d(120%, 0, 0); }
+}
+
+.duo-set-pill {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 9.5px;
+  font-weight: 900;
+  color: var(--turq-deep);
+  background: rgba(27, 188, 194, 0.14);
+  border: 1px solid rgba(27, 188, 194, 0.35);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.duo-set-pill.twinning {
+  color: #FFFFFF;
+  background: linear-gradient(90deg, #FF6752, #E6466F 55%, #9B6CF6);
+  border-color: #FFF4CC;
+  box-shadow: 0 2px 6px rgba(230, 70, 111, 0.32);
+}
+
+.catalog-btn.is-xp-locked {
+  background: linear-gradient(180deg, #EFE8FF, #DDD0FA);
+  color: #5632B8;
+  border-color: #C4AEFF;
+  opacity: 0.94;
+}
+.catalog-btn.is-story-locked {
+  background: linear-gradient(180deg, #FFF3E0, #F7DFC0);
+  color: #874712;
+  border-color: #F0C48D;
+  opacity: 0.94;
+}
+
+.story-rack-card {
+  overflow: hidden;
+}
+.story-rack-card.is-new-drop {
+  border-color: #FF7862;
+  background: linear-gradient(180deg, #FFFDF5 0%, #FFEFE6 100%);
+  box-shadow: 0 2px 0 rgba(232, 74, 52, 0.28);
+}
+.new-drop-pill {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  padding: 1.5px 6px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #FF7058, #DC3222);
+  color: #FFFFFF;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  border: 1px solid #FFF5D0;
+  box-shadow: 0 1px 4px rgba(180, 32, 18, 0.35);
+}
+.subtab-pill {
+  position: relative;
+}
+.subtab-new-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 4px;
+  vertical-align: super;
+  border-radius: 50%;
+  background: #FF5540;
+  box-shadow: 0 0 0 1.5px #FFFFFF;
+}
+
 @media (max-width: 390px) {
   .order-reqs.reqs-3 .req-chip {
     width: 23px;

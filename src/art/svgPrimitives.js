@@ -260,6 +260,114 @@ export function mountGlobalSvgDefs() {
       <stop offset="68%" stop-color="rgba(0,0,0,0)"/>
       <stop offset="100%" stop-color="rgba(52,28,14,0.22)"/>
     </linearGradient>
+
+    <!-- Haute Couture 3D Metallic, Jewel & Velvet Gradients -->
+    <linearGradient id="fm-3d-rosegold" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#C97B72"/>
+      <stop offset="30%" stop-color="#FFE1D8"/>
+      <stop offset="62%" stop-color="#EDA296"/>
+      <stop offset="100%" stop-color="#A6554C"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-emerald" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#0E5E42"/>
+      <stop offset="34%" stop-color="#36C78A"/>
+      <stop offset="72%" stop-color="#198F62"/>
+      <stop offset="100%" stop-color="#09422E"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-champagne" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#D6BD94"/>
+      <stop offset="32%" stop-color="#FFF9EB"/>
+      <stop offset="68%" stop-color="#F0DCBA"/>
+      <stop offset="100%" stop-color="#B89B6E"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-crimson" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#7D1224"/>
+      <stop offset="34%" stop-color="#E63956"/>
+      <stop offset="72%" stop-color="#B51B36"/>
+      <stop offset="100%" stop-color="#5C0A18"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-plum" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#4A1F66"/>
+      <stop offset="34%" stop-color="#9B5FD1"/>
+      <stop offset="72%" stop-color="#6F359E"/>
+      <stop offset="100%" stop-color="#32114A"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-blackleather" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#1A1A22"/>
+      <stop offset="28%" stop-color="#4B4C5C"/>
+      <stop offset="56%" stop-color="#252630"/>
+      <stop offset="100%" stop-color="#111117"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-blush" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#E6A1B4"/>
+      <stop offset="34%" stop-color="#FFE8F0"/>
+      <stop offset="72%" stop-color="#F7C3D3"/>
+      <stop offset="100%" stop-color="#CC7D94"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-sky" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#4A9AD4"/>
+      <stop offset="34%" stop-color="#B8E7FF"/>
+      <stop offset="72%" stop-color="#76C2F5"/>
+      <stop offset="100%" stop-color="#3078B0"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-espresso" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#3D2214"/>
+      <stop offset="34%" stop-color="#7D5138"/>
+      <stop offset="72%" stop-color="#593522"/>
+      <stop offset="100%" stop-color="#29150B"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-shearling" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#E6D5BE"/>
+      <stop offset="35%" stop-color="#FFFDF7"/>
+      <stop offset="75%" stop-color="#F2E4CE"/>
+      <stop offset="100%" stop-color="#D1BCA0"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-lavender" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#9A78D9"/>
+      <stop offset="34%" stop-color="#EADFFF"/>
+      <stop offset="72%" stop-color="#C3A6F5"/>
+      <stop offset="100%" stop-color="#7A56B8"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-silver" x1="0" y1="0" x2="1" y2="0.2">
+      <stop offset="0%" stop-color="#9BB0C2"/>
+      <stop offset="30%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#D4E4F0"/>
+      <stop offset="100%" stop-color="#7A92A6"/>
+    </linearGradient>
+
+    <!-- Luxury Woven Fabric Patterns (zero inline SVG id collisions) -->
+    <pattern id="fm-pat-tweed" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M0 3 H12 M0 9 H12" stroke="rgba(255,244,214,0.45)" stroke-width="1.6"/>
+      <path d="M3 0 V12 M9 0 V12" stroke="rgba(74,42,24,0.28)" stroke-width="1.4"/>
+      <circle cx="6" cy="6" r="1.2" fill="#FFE68F" opacity="0.72"/>
+    </pattern>
+    <pattern id="fm-pat-gingham" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="rgba(255,255,255,0.45)"/>
+      <rect x="7" y="7" width="7" height="7" fill="rgba(255,255,255,0.22)"/>
+      <rect x="7" y="0" width="7" height="7" fill="rgba(190,42,32,0.22)"/>
+    </pattern>
+    <pattern id="fm-pat-lace" width="14" height="14" patternUnits="userSpaceOnUse">
+      <circle cx="7" cy="7" r="4.5" fill="none" stroke="rgba(255,255,255,0.62)" stroke-width="1.1"/>
+      <circle cx="7" cy="7" r="1.5" fill="rgba(255,255,255,0.75)"/>
+      <circle cx="0" cy="0" r="2" fill="rgba(255,255,255,0.45)"/>
+      <circle cx="14" cy="14" r="2" fill="rgba(255,255,255,0.45)"/>
+    </pattern>
+    <pattern id="fm-pat-sequin" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.8" fill="rgba(255,252,224,0.58)"/>
+      <circle cx="8" cy="8" r="1.5" fill="rgba(255,220,170,0.45)"/>
+    </pattern>
+    <pattern id="fm-pat-plaid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M0 4 H16 M4 0 V16" stroke="rgba(34,20,18,0.34)" stroke-width="2.6"/>
+      <path d="M0 11 H16 M11 0 V16" stroke="rgba(255,244,210,0.38)" stroke-width="1.5"/>
+    </pattern>
+    <pattern id="fm-pat-fairisle" width="16" height="16" patternUnits="userSpaceOnUse">
+      <polygon points="8,2 14,8 8,14 2,8" fill="none" stroke="rgba(255,248,224,0.65)" stroke-width="1.6"/>
+      <circle cx="8" cy="8" r="1.8" fill="#FFD954" opacity="0.85"/>
+    </pattern>
+    <pattern id="fm-pat-checker" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="6" height="6" fill="rgba(255,255,255,0.82)"/>
+      <rect x="6" y="6" width="6" height="6" fill="rgba(255,255,255,0.82)"/>
+    </pattern>
   </defs>`;
 }
 

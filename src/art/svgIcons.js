@@ -7,6 +7,7 @@
 
 import { cachedSvg, wrapSvg, wrapSvg96, glossDot, sparkle, INK } from './svgPrimitives.js';
 import { getTreatIconSvg, getBoneIconSvg } from './svgItems.js';
+import { getCoutureSwatchSvg } from './svgCoutureSwatches.js';
 
 const S = `stroke="${INK}" stroke-width="3.2"`;
 const S_MED = `stroke="${INK}" stroke-width="2.4"`;
@@ -1003,8 +1004,10 @@ export function getCatalogSwatchSvg(itemId) {
           ${sparkle(74, 34, 6)}
         `);
 
-      default:
-        return getUiIconSvg('sparkle');
+      default: {
+        const coutureSvg = getCoutureSwatchSvg(itemId);
+        return coutureSvg || getUiIconSvg('sparkle');
+      }
     }
   });
 }

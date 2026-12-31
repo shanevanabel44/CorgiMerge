@@ -48,19 +48,32 @@ export const COMBO_TIERS = [
   { step: 5, label: '5× FEVER!', bonusTreats: 25, bonusXp: 12, bonusBones: 1 },
 ];
 
-/** Player XP Level-Up Wearable Prizes (saved permanently into Farrah & Lily's Locker!) */
+/** Player XP Level-Up True-Exclusive Wearable Prizes (Lv. 2 through Lv. 25!) */
 export const LEVEL_UP_WEARABLE_REWARDS = {
   2: { target: 'lily', itemId: 'lily_head_pearls', title: 'Pearl Hair Clips' },
-  3: { target: 'farrah', itemId: 'neck_ribbon_gold', title: 'Sunburst Silk Ribbon' },
-  4: { target: 'lily', itemId: 'lily_outer_cardigan', title: 'Coastal Knit Cardigan' },
-  5: { target: 'farrah', itemId: 'hat_explorer', title: 'Trailblazer Safari Hat' },
+  3: { target: 'farrah', itemId: 'neck_ribbon_gold', title: 'Sunburst Ribbon' },
+  4: { target: 'lily', itemId: 'lily_outer_cardigan', title: 'Coastal Cardigan' },
+  5: { target: 'farrah', itemId: 'hat_explorer', title: 'Trailblazer Hat' },
   6: { target: 'lily', itemId: 'lily_top_riviera', title: 'Riviera Silk Dress' },
-  7: { target: 'farrah', itemId: 'outfit_tuxedo', title: 'Dapper Velvet Tux' },
-  8: { target: 'lily', itemId: 'lily_eye_cat', title: 'Champagne Cat-Eye Shades' },
-  9: { target: 'farrah', itemId: 'outfit_gala_cape', title: 'Starlight Gala Cape' },
+  7: { target: 'farrah', itemId: 'outfit_tuxedo', title: 'Velvet Tux' },
+  8: { target: 'lily', itemId: 'lily_eye_cat', title: 'Champagne Cat-Eye' },
+  9: { target: 'farrah', itemId: 'outfit_gala_cape', title: 'Starlight Cape' },
   10: { target: 'lily', itemId: 'lily_top_gala', title: 'Starlight Satin Gown' },
-  11: { target: 'lily', itemId: 'lily_head_tiara', title: 'Golden Sunburst Tiara' },
-  12: { target: 'farrah', itemId: 'hat_crown', title: 'Tiny Royal Crown' },
+  11: { target: 'lily', itemId: 'lily_head_tiara', title: 'Sunburst Tiara' },
+  12: { target: 'lily', itemId: 'lily_xp_emerald_slip', title: 'Emerald Velvet Gown' },
+  13: { target: 'farrah', itemId: 'hat_emerald_crown', title: 'Emerald Imperial Crown' },
+  14: { target: 'lily', itemId: 'lily_xp_ruby_trench', title: 'Ruby Couture Trench' },
+  15: { target: 'farrah', itemId: 'neck_ruby_locket', title: 'Ruby Heart Pendant' },
+  16: { target: 'lily', itemId: 'lily_xp_stiletto_boots', title: 'Jeweled Over-Knee Boots' },
+  17: { target: 'farrah', itemId: 'outfit_gold_varsity', title: 'Golden Champion Bomber' },
+  18: { target: 'lily', itemId: 'lily_xp_butterfly_shades', title: 'Rose-Gold Butterflies' },
+  19: { target: 'farrah', itemId: 'eye_diamond_shades', title: 'Diamond Butterfly Shades' },
+  20: { target: 'lily', itemId: 'lily_xp_lace_pants', title: 'Sequin Couture Flares' },
+  21: { target: 'farrah', itemId: 'outfit_fur_mantle', title: 'Imperial Fur Mantle' },
+  22: { target: 'lily', itemId: 'lily_xp_opera_coat', title: 'Haute Opera Mantle' },
+  23: { target: 'farrah', itemId: 'hat_celestial_halo', title: 'Celestial Star Halo' },
+  24: { target: 'lily', itemId: 'lily_xp_celestial_tiara', title: 'Celestial Diamond Crown' },
+  25: { target: 'lily', itemId: 'lily_xp_diamond_gown', title: 'Diamond Butterfly Gown' },
 };
 
 /** Direct treat feeding cost & affinity gain on the Home screen */

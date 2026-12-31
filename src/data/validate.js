@@ -118,43 +118,62 @@ export function validateCatalog() {
     }
   }
 
-  // 5. Farrah, Lily & House catalogs + swatches + XP Level-Up Wearable Prizes
+  // 5. Farrah, Lily & House catalogs + swatches + XP Level-Up Wearable Prizes (Lv. 2–25)
   const seenIds = new Set();
+  const chapterIds = new Set(STORY_CHAPTERS.map((c) => c.id));
+  const fallbackSparkle = getUiIconSvg('sparkle');
   for (const entry of [...DRESSUP_ITEMS, ...LILY_DRESSUP_ITEMS, ...HOUSE_ITEMS]) {
     if (seenIds.has(entry.id)) errors.push(`Duplicate catalog id: ${entry.id}`);
     seenIds.add(entry.id);
+    if (entry.storyChapter && !chapterIds.has(entry.storyChapter)) {
+      errors.push(`Item ${entry.id} references unknown storyChapter ${entry.storyChapter}`);
+    }
     const sw = getCatalogSwatchSvg(entry.id);
     if (!sw.includes('<svg') || /\sid="/.test(sw)) {
       errors.push(`Missing or unsafe SVG swatch for ${entry.id}`);
+    } else if (sw === fallbackSparkle) {
+      errors.push(`Catalog item ${entry.id} fell back to generic sparkle swatch!`);
     }
   }
-  for (const [lv, reward] of Object.entries(LEVEL_UP_WEARABLE_REWARDS)) {
+  for (let lv = 2; lv <= 25; lv++) {
+    const reward = LEVEL_UP_WEARABLE_REWARDS[lv];
+    if (!reward) {
+      errors.push(`Missing XP level-up wearable reward for Lv. ${lv}`);
+      continue;
+    }
     const map = reward.target === 'lily' ? LILY_MAP : DRESSUP_MAP;
-    if (!map[reward.itemId]) {
+    const def = map[reward.itemId];
+    if (!def) {
       errors.push(`XP Level ${lv} wearable ${reward.itemId} missing in ${reward.target} catalog`);
+    } else if (def.source !== 'xp') {
+      errors.push(`XP Level ${lv} wearable ${reward.itemId} must be marked source: 'xp'`);
     }
   }
 
-  const sampleHome = renderHomeSceneSvg(
-    { house: 'house_starter', bed: 'bed_patchwork', rug: 'rug_woven', yard: 'yard_daisies' },
-    { hat: 'hat_none', neck: 'neck_none', outfit: 'outfit_none', eyewear: 'eye_none' },
-    'idle',
-    [{ chain: 'toy', tier: 1 }]
-  );
-  if (!sampleHome.includes('<svg') || /\sid="/.test(sampleHome)) {
-    errors.push('Home scene SVG failed to render cleanly');
+  // Verify every single Farrah wearable renders cleanly without internal SVG ids
+  for (const fItem of DRESSUP_ITEMS) {
+    if (fItem.id.endsWith('_none')) continue;
+    const eq = { hat: 'hat_none', neck: 'neck_none', outfit: 'outfit_none', eyewear: 'eye_none' };
+    eq[fItem.slot] = fItem.id;
+    const hSvg = renderHomeSceneSvg(
+      { house: 'house_starter', bed: 'bed_patchwork', rug: 'rug_woven', yard: 'yard_daisies' },
+      eq,
+      'idle',
+      [{ chain: 'toy', tier: 1 }]
+    );
+    if (!hSvg.includes('<svg') || /\sid="/.test(hSvg)) {
+      errors.push(`Farrah wearable ${fItem.id} failed to render cleanly in Home scene`);
+    }
   }
 
-  const sampleLily = renderLilyOverlaySvg({
-    tops: 'lily_top_cafe',
-    bottoms: 'lily_bot_jeans',
-    outerwear: 'lily_outer_denim',
-    headwear: 'lily_head_pearls',
-    eyewear: 'lily_eye_tortoise',
-    shoes: 'lily_shoe_sneakers',
-  });
-  if (!sampleLily.includes('<svg') || /\sid="/.test(sampleLily)) {
-    errors.push('Lily 3D full-body overlay SVG failed to render cleanly');
+  // Verify every single Lily wearable renders cleanly without internal SVG ids
+  const blankLily = renderLilyOverlaySvg({});
+  for (const lItem of LILY_DRESSUP_ITEMS) {
+    if (lItem.id.endsWith('_none')) continue;
+    const lSvg = renderLilyOverlaySvg({ [lItem.slot]: lItem.id });
+    if (!lSvg.includes('<svg') || /\sid="/.test(lSvg) || lSvg === blankLily) {
+      errors.push(`Lily wearable ${lItem.id} rendered empty or unsafe SVG`);
+    }
   }
 
   // 6. Dog Show Events

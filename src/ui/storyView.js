@@ -279,20 +279,36 @@ export class StoryView {
     }
     this.modalBody.appendChild(charBar);
 
-    // Category Sub-Menu (Tops / Bottoms / Jackets / Hats / Glasses / Shoes for Lily, 5+ choices each!)
+    // Category Sub-Menu (Tops / Bottoms / Jackets / Hats / Glasses / Shoes for Lily; 4 Menus for Farrah)
     const isLily = r.dressChar === 'lily';
     const categories = isLily ? LILY_CATEGORIES : DRESSUP_CATEGORIES;
     if (!categories.some((c) => c.id === r.dressSlot)) {
       r.dressSlot = categories[0].id;
     }
 
+    const catalogType = isLily ? 'lily' : 'dressup';
+    const catalog = isLily ? LILY_DRESSUP_ITEMS : DRESSUP_ITEMS;
+    const ownedList = isLily ? state.ownedLily : state.ownedDressup;
+    const equipMap = isLily ? state.equippedLily : state.equippedDressup;
+    const recSet = isLily ? recLilySet : recFarrahSet;
+    const unlockedChapters = state.unlockedChapters || [];
+
     const subtabs = document.createElement('div');
     subtabs.className = 'home-subtabs story-dressup-subtabs';
     for (const cat of categories) {
+      const hasNewDrop = catalog.some(
+        (it) => it.slot === cat.id && it.storyChapter === ch.id && !ownedList.includes(it.id)
+      );
       const pill = document.createElement('button');
       pill.type = 'button';
       pill.className = cat.id === r.dressSlot ? 'subtab-pill active' : 'subtab-pill';
       pill.textContent = cat.label;
+      if (hasNewDrop) {
+        const dot = document.createElement('span');
+        dot.className = 'subtab-new-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        pill.appendChild(dot);
+      }
       pill.addEventListener('click', () => {
         audio.playTap();
         r.dressSlot = cat.id;
@@ -302,16 +318,22 @@ export class StoryView {
     }
     this.modalBody.appendChild(subtabs);
 
-    // Full Category Rack (all 5-7 choices in the selected category, highlighting occasion matches!)
-    const catalogType = isLily ? 'lily' : 'dressup';
-    const catalog = isLily ? LILY_DRESSUP_ITEMS : DRESSUP_ITEMS;
-    const ownedList = isLily ? state.ownedLily : state.ownedDressup;
-    const equipMap = isLily ? state.equippedLily : state.equippedDressup;
-    const recSet = isLily ? recLilySet : recFarrahSet;
-
+    // Full Category Rack — THIS chapter's brand-new couture drop pinned FIRST with a gleaming NEW badge!
     const slotItems = catalog
-      .filter((item) => item.slot === r.dressSlot && !item.id.endsWith('_none'))
+      .filter((item) => {
+        if (item.slot !== r.dressSlot || item.id.endsWith('_none')) return false;
+        const owned = ownedList.includes(item.id);
+        if (owned) return true;
+        if (item.source === 'xp') return false;
+        if (item.storyChapter && item.storyChapter !== ch.id && !unlockedChapters.includes(item.storyChapter)) {
+          return false;
+        }
+        return true;
+      })
       .sort((a, b) => {
+        const aNew = a.storyChapter === ch.id ? 1 : 0;
+        const bNew = b.storyChapter === ch.id ? 1 : 0;
+        if (bNew !== aNew) return bNew - aNew;
         const aHit = recSet.has(a.id) || (a.tags || []).some((t) => sceneTags.has(t)) ? 1 : 0;
         const bHit = recSet.has(b.id) || (b.tags || []).some((t) => sceneTags.has(t)) ? 1 : 0;
         if (bHit !== aHit) return bHit - aHit;
@@ -324,15 +346,23 @@ export class StoryView {
     for (const item of slotItems) {
       const isOwned = ownedList.includes(item.id);
       const isEquipped = equipMap[item.slot] === item.id;
-      const isSceneFit = recSet.has(item.id) || (item.tags || []).some((t) => sceneTags.has(t));
+      const isNewDrop = item.storyChapter === ch.id;
+      const isSceneFit = isNewDrop || recSet.has(item.id) || (item.tags || []).some((t) => sceneTags.has(t));
       const canAfford =
         item.currency === 'bones' ? state.bones >= item.cost : state.treats >= item.cost;
 
       const card = document.createElement('div');
-      card.className = isEquipped ? 'story-rack-card equipped' : 'story-rack-card';
-      if (isSceneFit) card.classList.add('scene-fit');
+      card.className = `story-rack-card rarity-${item.rarity || 'basic'}`;
+      if (isEquipped) card.classList.add('equipped');
+      if (isNewDrop) card.classList.add('is-new-drop');
+      else if (isSceneFit) card.classList.add('scene-fit');
 
-      if (isSceneFit) {
+      if (isNewDrop) {
+        const newBadge = document.createElement('span');
+        newBadge.className = 'new-drop-pill';
+        newBadge.textContent = 'NEW';
+        card.appendChild(newBadge);
+      } else if (isSceneFit) {
         const fitBadge = document.createElement('span');
         fitBadge.className = 'scene-fit-pill';
         fitBadge.textContent = 'Fits Scene';

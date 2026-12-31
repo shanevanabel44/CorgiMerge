@@ -7,6 +7,7 @@ export const STORY_CHAPTERS = [
   {
     id: 'ch1_cafe',
     number: 1,
+    collectionSet: 'cafe_couture',
     title: 'The Croissant Caper',
     subtitle: 'Sneaking extra snacks at Sunbeam Café',
     treatCost: 40,
@@ -85,6 +86,7 @@ export const STORY_CHAPTERS = [
   {
     id: 'ch2_mud',
     number: 2,
+    collectionSet: 'park_glam',
     title: 'Mud Puddle Royalty',
     subtitle: 'A freshly bathed corgi meets the dog park',
     treatCost: 95,
@@ -163,6 +165,7 @@ export const STORY_CHAPTERS = [
   {
     id: 'ch3_squirrel',
     number: 3,
+    collectionSet: 'picnic_soiree',
     title: 'The Great Squirrel Heist',
     subtitle: 'Picnic diplomacy gone hilariously sideways',
     treatCost: 175,
@@ -241,6 +244,7 @@ export const STORY_CHAPTERS = [
   {
     id: 'ch4_camping',
     number: 4,
+    collectionSet: 'lodge_luxury',
     title: 'Tent Trouble',
     subtitle: 'Locked out under the starry pine trees',
     treatCost: 280,
@@ -319,6 +323,7 @@ export const STORY_CHAPTERS = [
   {
     id: 'ch5_salon',
     number: 5,
+    collectionSet: 'salon_atelier',
     title: 'Colette’s Salon Emergency',
     subtitle: 'Crash-landing the fanciest spa day on the block',
     treatCost: 420,
@@ -397,6 +402,7 @@ export const STORY_CHAPTERS = [
   {
     id: 'ch6_raincoat',
     number: 6,
+    collectionSet: 'runway_rebel',
     title: 'Raincoat Rebellion',
     subtitle: 'One tiny drizzle vs. one dramatic corgi',
     treatCost: 580,
@@ -475,6 +481,7 @@ export const STORY_CHAPTERS = [
   {
     id: 'ch7_bakeoff',
     number: 7,
+    collectionSet: 'bakeoff_couture',
     title: 'The Barkery Bake-Off',
     subtitle: 'Winning over the toughest Pug judge in town',
     treatCost: 780,
@@ -553,6 +560,7 @@ export const STORY_CHAPTERS = [
   {
     id: 'ch8_party',
     number: 8,
+    collectionSet: 'moonlight_gala',
     title: 'Backyard Moonlight Party',
     subtitle: 'Lanterns, treats & the whole neighborhood pack',
     treatCost: 1050,

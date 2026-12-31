@@ -766,6 +766,15 @@ export function buyOrEquipCosmetic(state, catalogType, itemId) {
 
   let purchased = false;
   if (!ownedList.includes(item.id)) {
+    // True XP Level-Up Exclusives cannot be bought early — unlocked via XP level-up!
+    if (item.source === 'xp') {
+      return { ok: false, reason: 'xp_exclusive', unlockLevel: item.unlockLevel || 2 };
+    }
+    // Story Drop Couture unlocks for Dog Treat purchase once its Story Chapter is unlocked!
+    if (item.storyChapter && !(state.unlockedChapters || []).includes(item.storyChapter)) {
+      return { ok: false, reason: 'story_locked', storyChapter: item.storyChapter };
+    }
+
     if (item.currency === 'bones') {
       if (state.bones < item.cost) return { ok: false, reason: 'insufficient_bones' };
       state.bones -= item.cost;

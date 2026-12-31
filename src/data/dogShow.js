@@ -210,13 +210,17 @@ export function evaluateDogShowCombo(event, farrahEquip, lilyEquip) {
     Math.min(10, Math.round(2.5 + totalStyled * 0.85 + raritySum * 0.45))
   );
 
-  // Judge 3 (Sunny): Duo synergy — dressing BOTH Farrah & Lily together! (1–10)
+  // Judge 3 (Sunny): Duo synergy + Matching Couture Set Twinning Bonus! (1–10)
+  const farrahSets = new Set(farrahItems.map((i) => i.set).filter(Boolean));
+  const matchedSet = lilyItems.find((i) => i.set && farrahSets.has(i.set))?.set || null;
   const minSide = Math.min(farrahStyled, lilyStyled);
   const sunnyScore = Math.max(
     3,
     Math.min(
       10,
-      Math.round(3 + minSide * 1.5 + (bothOnTheme ? 2 : 0) + (totalTagHits >= 3 ? 1 : 0))
+      Math.round(
+        3 + minSide * 1.5 + (bothOnTheme ? 2 : 0) + (totalTagHits >= 3 ? 1 : 0) + (matchedSet ? 2 : 0)
+      )
     )
   );
 
@@ -244,5 +248,6 @@ export function evaluateDogShowCombo(event, farrahEquip, lilyEquip) {
     farrahTagHits,
     lilyTagHits,
     bothOnTheme,
+    matchedSet,
   };
 }
