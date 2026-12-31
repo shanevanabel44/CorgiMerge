@@ -26,7 +26,7 @@ import { GameStore } from './engine/state.js';
 import {
   buyOrEquipCosmetic,
   getUnlockedChains,
-  matchOrderOnBoard,
+  matchAllOrdersOnBoard,
   openLuckyBowl,
   openMysteryChest,
   upgradeProducer,
@@ -54,9 +54,39 @@ function mountStaticUiIcons() {
   }
 }
 
+function mountMobileZoomGuard() {
+  // Prevent browser double-tap zoom & iOS pinch gestures without blocking normal button taps or text inputs
+  document.addEventListener('dblclick', (e) => {
+    const tag = e.target?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    e.preventDefault();
+  }, { passive: false });
+
+  for (const evt of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+  }
+
+  // Fallback for older iOS Safari rapid double-taps on non-interactive background surfaces
+  // (board tiles handle zero-zoom natively via touch-action: none + pointerdown preventDefault)
+  let lastTouchEnd = 0;
+  document.addEventListener('touchend', (e) => {
+    if (e.touches && e.touches.length > 0) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (target && target.closest('#merge-board, button, input, textarea, select, a')) return;
+
+    const now = performance.now();
+    const isRapid = now - lastTouchEnd <= 320;
+    lastTouchEnd = now;
+    if (isRapid) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+}
+
 function bootstrap() {
   mountGlobalSvgDefs();
   mountStaticUiIcons();
+  mountMobileZoomGuard();
 
   // Boot-time catalog integrity check
   const check = validateCatalog();
@@ -323,54 +353,93 @@ function bootstrap() {
   const badgeStory = document.getElementById('badge-story');
   const badgeHome = document.getElementById('badge-home');
 
-  function renderHudAndBadges(state) {
-    hudLevel.textContent = String(state.level);
-    const reqXp = xpRequiredForLevel(state.level);
-    hudXpBar.style.width = `${Math.min(100, Math.round((state.xp / reqXp) * 100))}%`;
-    hudTreats.textContent = String(state.treats);
-    hudBones.textContent = String(state.bones);
-    btnSound.innerHTML = `<span class="ui-icon md">${getUiIconSvg(state.soundEnabled ? 'soundOn' : 'soundOff')}</span>`;
+  const lastHud = {
+    level: -1,
+    xpPct: -1,
+    treats: -1,
+    bones: -1,
+    sound: null,
+    bBoard: null,
+    bStory: null,
+    bHome: null,
+  };
 
-    const anyOrderReady = state.orders.some((o) => matchOrderOnBoard(state.board, o).ready);
-    badgeBoard.classList.toggle('hidden', !anyOrderReady);
+  function renderHudAndBadges(state) {
+    if (lastHud.level !== state.level) {
+      lastHud.level = state.level;
+      hudLevel.textContent = String(state.level);
+    }
+    const xpPct = Math.min(100, Math.round((state.xp / xpRequiredForLevel(state.level)) * 100));
+    if (lastHud.xpPct !== xpPct) {
+      lastHud.xpPct = xpPct;
+      hudXpBar.style.width = `${xpPct}%`;
+    }
+    if (lastHud.treats !== state.treats) {
+      lastHud.treats = state.treats;
+      hudTreats.textContent = String(state.treats);
+    }
+    if (lastHud.bones !== state.bones) {
+      lastHud.bones = state.bones;
+      hudBones.textContent = String(state.bones);
+    }
+    if (lastHud.sound !== state.soundEnabled) {
+      lastHud.sound = state.soundEnabled;
+      btnSound.innerHTML = `<span class="ui-icon md">${getUiIconSvg(state.soundEnabled ? 'soundOn' : 'soundOff')}</span>`;
+    }
+
+    const anyOrderReady = matchAllOrdersOnBoard(state.board, state.orders).some((m) => m.ready);
+    if (lastHud.bBoard !== anyOrderReady) {
+      lastHud.bBoard = anyOrderReady;
+      badgeBoard.classList.toggle('hidden', !anyOrderReady);
+    }
 
     const nextLockedCh = STORY_CHAPTERS.find((c) => !state.unlockedChapters.includes(c.id));
     const canUnlockStory = Boolean(nextLockedCh && state.treats >= nextLockedCh.treatCost);
-    badgeStory.classList.toggle('hidden', !canUnlockStory);
+    if (lastHud.bStory !== canUnlockStory) {
+      lastHud.bStory = canUnlockStory;
+      badgeStory.classList.toggle('hidden', !canUnlockStory);
+    }
 
     const homeReady =
       (state.snackPouch && state.snackPouch.length > 0) ||
       (state.toyBasket && state.toyBasket.length > 0);
-    badgeHome.classList.toggle('hidden', !homeReady);
+    if (lastHud.bHome !== homeReady) {
+      lastHud.bHome = homeReady;
+      badgeHome.classList.toggle('hidden', !homeReady);
+    }
   }
 
-  // Subscribe views to sliced state updates
-  store.subscribe((slices, state) => {
-    const all = slices.has('all');
-    if (all || slices.has('economy') || slices.has('orders') || slices.has('story') || slices.has('home')) {
-      renderHudAndBadges(state);
-    }
-    if (all || slices.has('board') || slices.has('orders')) {
-      boardView.renderAll();
-    }
-    if (all || slices.has('story') || slices.has('economy')) {
-      storyView.render();
-    }
-    if (all || slices.has('home') || slices.has('economy')) {
-      homeView.render();
-    }
-  });
-
-  renderHudAndBadges(store.getState());
-
-  // 3-Tab Navigation (Board, Story, Home)
+  // 3-Tab Navigation (Board, Story, Home) with Lazy Off-Screen Tab Rendering
   let currentTab = 'board';
+  const dirtyTabs = { board: false, story: false, home: false };
   const navButtons = Array.from(document.querySelectorAll('.nav-btn[data-tab]'));
   const tabViews = {
     board: document.getElementById('view-board'),
     story: document.getElementById('view-story'),
     home: document.getElementById('view-home'),
   };
+
+  // Subscribe views to sliced state updates (only render the visible tab immediately!)
+  store.subscribe((slices, state) => {
+    const all = slices.has('all');
+    if (all || slices.has('economy') || slices.has('orders') || slices.has('story') || slices.has('home')) {
+      renderHudAndBadges(state);
+    }
+    if (all || slices.has('board') || slices.has('orders')) {
+      if (currentTab === 'board') boardView.renderAll();
+      else dirtyTabs.board = true;
+    }
+    if (all || slices.has('story') || slices.has('economy')) {
+      if (currentTab === 'story') storyView.render();
+      else dirtyTabs.story = true;
+    }
+    if (all || slices.has('home') || slices.has('economy')) {
+      if (currentTab === 'home') homeView.render();
+      else dirtyTabs.home = true;
+    }
+  });
+
+  renderHudAndBadges(store.getState());
 
   function switchTab(tabName) {
     if (!tabViews[tabName] || tabName === currentTab) return;
@@ -384,6 +453,12 @@ function bootstrap() {
       btn.classList.toggle('active', isCur);
       if (isCur) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
+    }
+    if (dirtyTabs[tabName]) {
+      dirtyTabs[tabName] = false;
+      if (tabName === 'board') boardView.renderAll();
+      else if (tabName === 'story') storyView.render();
+      else if (tabName === 'home') homeView.render();
     }
     boardView.setTabActive(tabName === 'board');
   }

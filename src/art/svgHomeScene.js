@@ -7,7 +7,7 @@
  * - All 20 boutique-quality wearable layers (including 4 showstopper cosmetics!) + Styled Sparkle Aura
  */
 
-import { INK, sparkle } from './svgPrimitives.js';
+import { cachedSvg, INK, sparkle } from './svgPrimitives.js';
 import { DRESSUP_ITEMS } from '../data/home.js';
 
 const S = `stroke="${INK}" stroke-width="2.1"`;
@@ -719,7 +719,11 @@ function renderToyBasketProp(toyBasket = []) {
  * @param {Array<{ chain: string, tier: number }>} [toyBasket=[]]
  */
 export function renderHomeSceneSvg(homeEquip, dressEquip, mood = 'idle', toyBasket = []) {
-  const eyes =
+  const toyCount = Math.min(3, toyBasket.length);
+  const maxToyTier = toyCount > 0 ? Math.min(3, Math.max(...toyBasket.map((t) => t.tier || 1))) : 0;
+  const key = `home_scene:${homeEquip.house}:${homeEquip.bed}:${homeEquip.rug}:${homeEquip.yard}|${dressEquip.hat}:${dressEquip.neck}:${dressEquip.outfit}:${dressEquip.eyewear}|${mood}|${toyCount}:${maxToyTier}`;
+  return cachedSvg(key, () => {
+    const eyes =
     mood === 'happy' || mood === 'munch'
       ? `<path d="M180 143 Q185.5 136.5 191 143" ${S}/><path d="M209 143 Q214.5 136.5 220 143" ${S}/>`
       : `<circle cx="185.5" cy="143" r="5.3" fill="#462413"/><circle cx="214.5" cy="143" r="5.3" fill="#462413"/>
@@ -801,4 +805,5 @@ export function renderHomeSceneSvg(homeEquip, dressEquip, mood = 'idle', toyBask
       ${renderHatLayer(dressEquip.hat)}
     </g>
   </svg>`;
+  });
 }

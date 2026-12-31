@@ -16,7 +16,7 @@
  * Zero internal SVG id= attributes.
  */
 
-import { sparkle } from './svgPrimitives.js';
+import { cachedSvg, sparkle } from './svgPrimitives.js';
 import { LILY_MAP } from '../data/home.js';
 
 export const LILY_3D_BASE_URL = './assets/chars/lily_3d_fullbody.png';
@@ -460,27 +460,30 @@ function hasLilyStyledAura(equip) {
 
 /** Render the transparent 400×600 full-body 3D-shaded SVG outfit overlay aligned to lily_3d_fullbody.png */
 export function renderLilyOverlaySvg(equippedLily = {}) {
-  const topDef = LILY_MAP[equippedLily.tops];
-  const hideBottoms = Boolean(topDef && topDef.isFullDress);
+  const key = `lily_ov:${equippedLily.tops || ''}:${equippedLily.bottoms || ''}:${equippedLily.outerwear || ''}:${equippedLily.headwear || ''}:${equippedLily.eyewear || ''}:${equippedLily.shoes || ''}`;
+  return cachedSvg(key, () => {
+    const topDef = LILY_MAP[equippedLily.tops];
+    const hideBottoms = Boolean(topDef && topDef.isFullDress);
 
-  const aura = hasLilyStyledAura(equippedLily)
-    ? `<g class="fm-style-aura">
-        ${sparkle(114, 92, 6.5, '#FFF8C4')}
-        ${sparkle(286, 86, 7.5, '#FFF2A8')}
-        ${sparkle(102, 260, 5.5, '#C8FCFD')}
-        ${sparkle(298, 280, 6, '#FFD4E2')}
-      </g>`
-    : '';
+    const aura = hasLilyStyledAura(equippedLily)
+      ? `<g class="fm-style-aura">
+          ${sparkle(114, 92, 6.5, '#FFF8C4')}
+          ${sparkle(286, 86, 7.5, '#FFF2A8')}
+          ${sparkle(102, 260, 5.5, '#C8FCFD')}
+          ${sparkle(298, 280, 6, '#FFD4E2')}
+        </g>`
+      : '';
 
-  return `<svg viewBox="0 0 400 600" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    ${aura}
-    ${renderLilyShoesLayer(equippedLily.shoes)}
-    ${hideBottoms ? '' : renderLilyBottomsLayer(equippedLily.bottoms)}
-    ${renderLilyTopsLayer(equippedLily.tops)}
-    ${renderLilyOuterwearLayer(equippedLily.outerwear)}
-    ${renderLilyEyewearLayer(equippedLily.eyewear)}
-    ${renderLilyHeadwearLayer(equippedLily.headwear)}
-  </svg>`;
+    return `<svg viewBox="0 0 400 600" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      ${aura}
+      ${renderLilyShoesLayer(equippedLily.shoes)}
+      ${hideBottoms ? '' : renderLilyBottomsLayer(equippedLily.bottoms)}
+      ${renderLilyTopsLayer(equippedLily.tops)}
+      ${renderLilyOuterwearLayer(equippedLily.outerwear)}
+      ${renderLilyEyewearLayer(equippedLily.eyewear)}
+      ${renderLilyHeadwearLayer(equippedLily.headwear)}
+    </svg>`;
+  });
 }
 
 /** Create a complete self-contained full-body 3D animated Lily DOM figure (head to shoes!) */

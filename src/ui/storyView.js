@@ -60,6 +60,7 @@ export class StoryView {
     });
 
     this.activeReader = null;
+    this.lastListSig = '';
     this.render();
   }
 
@@ -99,9 +100,16 @@ export class StoryView {
         'Dress Lily & Farrah for each story occasion — every outfit saves permanently to your Locker!';
     }
     this.progressEl.textContent = `${state.completedChapters.length} / ${STORY_CHAPTERS.length}`;
-    this.listEl.textContent = '';
+    const listSig = [
+      state.unlockedChapters.join(','),
+      state.completedChapters.join(','),
+      STORY_CHAPTERS.map((c) => (state.treats >= c.treatCost ? 1 : 0)).join(''),
+    ].join('|');
+    if (listSig !== this.lastListSig) {
+      this.lastListSig = listSig;
+      this.listEl.textContent = '';
 
-    STORY_CHAPTERS.forEach((ch, idx) => {
+      STORY_CHAPTERS.forEach((ch, idx) => {
       const isUnlocked = state.unlockedChapters.includes(ch.id);
       const isCompleted = state.completedChapters.includes(ch.id);
       const prevUnlocked = idx === 0 || state.unlockedChapters.includes(STORY_CHAPTERS[idx - 1].id);
@@ -174,7 +182,8 @@ export class StoryView {
 
       card.append(thumb, info, btn);
       this.listEl.appendChild(card);
-    });
+      });
+    }
 
     // Live-refresh Story modal if open during dress-up purchases
     if (this.activeReader && !this.modalBackdrop.classList.contains('hidden')) {
