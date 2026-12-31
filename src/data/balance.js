@@ -4,7 +4,7 @@
  */
 
 export const STORAGE_KEY = 'farrahmerge_save_v1';
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 3;
 export const FEEDBACK_EMAIL = 'shanevanabel@gmail.com';
 
 export const BOARD_COLS = 7;
@@ -33,6 +33,35 @@ export const ORDER_XP_BY_TIER = [0, 4, 8, 15, 28, 52, 95];
 
 /** Bonus affinity XP when feeding a Snack item from the board/pouch by tier */
 export const SNACK_AFFINITY_BY_TIER = [0, 4, 10, 22, 46, 90, 175];
+
+/** Bonus affinity XP when tossing a Toy item from Farrah's Home Toy Basket by tier */
+export const TOY_AFFINITY_BY_TIER = [0, 5, 11, 24, 50, 95, 180];
+
+/** Rapid-merge Combo Boost tuning (4.5s rolling window between merges) */
+export const COMBO_WINDOW_MS = 4500;
+export const COMBO_TIERS = [
+  null, // 0
+  null, // 1 (first merge starts timer)
+  { step: 2, label: '2× COMBO', bonusTreats: 4, bonusXp: 2, bonusBones: 0 },
+  { step: 3, label: '3× HOT!', bonusTreats: 8, bonusXp: 4, bonusBones: 0 },
+  { step: 4, label: '4× SUPER!', bonusTreats: 14, bonusXp: 6, bonusBones: 0 },
+  { step: 5, label: '5× FEVER!', bonusTreats: 25, bonusXp: 12, bonusBones: 1 },
+];
+
+/** Player XP Level-Up Wearable Prizes (saved permanently into Farrah & Lily's Locker!) */
+export const LEVEL_UP_WEARABLE_REWARDS = {
+  2: { target: 'lily', itemId: 'lily_head_pearls', title: 'Pearl Hair Clips' },
+  3: { target: 'farrah', itemId: 'neck_ribbon_gold', title: 'Sunburst Silk Ribbon' },
+  4: { target: 'lily', itemId: 'lily_outer_cardigan', title: 'Coastal Knit Cardigan' },
+  5: { target: 'farrah', itemId: 'hat_explorer', title: 'Trailblazer Safari Hat' },
+  6: { target: 'lily', itemId: 'lily_top_riviera', title: 'Riviera Silk Dress' },
+  7: { target: 'farrah', itemId: 'outfit_tuxedo', title: 'Dapper Velvet Tux' },
+  8: { target: 'lily', itemId: 'lily_eye_cat', title: 'Champagne Cat-Eye Shades' },
+  9: { target: 'farrah', itemId: 'outfit_gala_cape', title: 'Starlight Gala Cape' },
+  10: { target: 'lily', itemId: 'lily_top_gala', title: 'Starlight Satin Gown' },
+  11: { target: 'lily', itemId: 'lily_head_tiara', title: 'Golden Sunburst Tiara' },
+  12: { target: 'farrah', itemId: 'hat_crown', title: 'Tiny Royal Crown' },
+};
 
 /** Direct treat feeding cost & affinity gain on the Home screen */
 export const HOME_TREAT_FEED_COST = 12;

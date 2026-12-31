@@ -1,14 +1,30 @@
 /**
- * FarrahMerge — Story Chapter List & Comic-Panel Choice Viewer
- * Sequential Dog Treat unlocks, 2-option comedic branches, replayable anytime.
+ * FarrahMerge — Story Chapter List, Contextual Dress-Up Phase & Dog Show Sub-Tab Controller
+ * - Clean `Chapters | Dog Show` sub-tabs inside the Story tab (keeps strictly 3 bottom tabs!)
+ * - Every Story chapter starts with an Occasion Dress-Up step for Lily (3D) & Farrah using Dog Treats;
+ *   every purchased piece saves permanently into the Locker!
  */
 
 import { STORY_CHAPTERS } from '../data/story.js';
+import {
+  DRESSUP_CATEGORIES,
+  DRESSUP_ITEMS,
+  LILY_CATEGORIES,
+  LILY_DRESSUP_ITEMS,
+} from '../data/home.js';
+import { DOG_SHOW_EVENTS } from '../data/dogShow.js';
 import { createSpeakerPortraitNode } from '../art/svgCharacters.js';
 import { getStoryPanelSvg } from '../art/svgStoryPanels.js';
-import { getUiIconSvg } from '../art/svgIcons.js';
-import { completeStoryChapter, unlockStoryChapter } from '../engine/mergeEngine.js';
+import { renderHomeSceneSvg } from '../art/svgHomeScene.js';
+import { createLilyStageNode } from '../art/svgLilyScene.js';
+import { getCatalogSwatchSvg, getUiIconSvg } from '../art/svgIcons.js';
+import {
+  buyOrEquipCosmetic,
+  completeStoryChapter,
+  unlockStoryChapter,
+} from '../engine/mergeEngine.js';
 import { audio } from '../engine/audio.js';
+import { DogShowView } from './dogShowView.js';
 
 export class StoryView {
   constructor(store, uiHooks) {
@@ -16,9 +32,28 @@ export class StoryView {
     this.uiHooks = uiHooks;
 
     this.listEl = document.getElementById('story-list');
+    this.dogShowEl = document.getElementById('dogshow-panel');
+    this.subtabsEl = document.getElementById('story-subtabs');
+    this.bannerTitleEl = document.getElementById('story-banner-title');
+    this.bannerSubEl = document.getElementById('story-banner-sub');
     this.progressEl = document.getElementById('story-progress-pill');
     this.modalBackdrop = document.getElementById('story-modal');
     this.modalBody = document.getElementById('story-modal-body');
+
+    this.subTab = 'chapters'; // 'chapters' | 'dogshow'
+    this.dogShowView = new DogShowView(store, uiHooks, this.dogShowEl);
+
+    if (this.subtabsEl) {
+      this.subtabsEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-story-tab]');
+        if (!btn) return;
+        const next = btn.dataset.storyTab;
+        if (next === this.subTab) return;
+        this.subTab = next;
+        audio.playTap();
+        this.render();
+      });
+    }
 
     this.modalBackdrop.addEventListener('click', (e) => {
       if (e.target === this.modalBackdrop) this.closeModal();
@@ -30,6 +65,39 @@ export class StoryView {
 
   render() {
     const state = this.store.getState();
+
+    // Update sub-tab pills
+    if (this.subtabsEl) {
+      for (const btn of this.subtabsEl.querySelectorAll('[data-story-tab]')) {
+        const active = btn.dataset.storyTab === this.subTab;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      }
+    }
+
+    const isDogShow = this.subTab === 'dogshow';
+    this.listEl.classList.toggle('hidden', isDogShow);
+    if (this.dogShowEl) this.dogShowEl.classList.toggle('hidden', !isDogShow);
+
+    if (isDogShow) {
+      const wonBestCount = DOG_SHOW_EVENTS.filter((e) =>
+        (state.dogShowClaimedTiers?.[e.id] || []).includes('best')
+      ).length;
+      if (this.bannerTitleEl) this.bannerTitleEl.textContent = 'Maple Lane Dog Show';
+      if (this.bannerSubEl) {
+        this.bannerSubEl.textContent =
+          'Mix & match Farrah and Lily’s Locker items to impress our 3-Dog Judging Panel!';
+      }
+      this.progressEl.textContent = `${wonBestCount} / ${DOG_SHOW_EVENTS.length} Crowns`;
+      this.dogShowView.render();
+      return;
+    }
+
+    if (this.bannerTitleEl) this.bannerTitleEl.textContent = 'Farrah & Lily’s Scrapbook';
+    if (this.bannerSubEl) {
+      this.bannerSubEl.textContent =
+        'Dress Lily & Farrah for each story occasion — every outfit saves permanently to your Locker!';
+    }
     this.progressEl.textContent = `${state.completedChapters.length} / ${STORY_CHAPTERS.length}`;
     this.listEl.textContent = '';
 
@@ -61,7 +129,9 @@ export class StoryView {
 
       const desc = document.createElement('div');
       desc.className = 'story-ch-desc';
-      desc.textContent = ch.subtitle;
+      desc.textContent = ch.dressupChallenge
+        ? `${ch.subtitle} · Style: ${ch.dressupChallenge.occasion}`
+        : ch.subtitle;
 
       info.append(tag, title, desc);
 
@@ -71,7 +141,7 @@ export class StoryView {
 
       if (isUnlocked) {
         btn.classList.add('play');
-        btn.textContent = isCompleted ? 'Replay' : 'Read!';
+        btn.textContent = isCompleted ? 'Replay' : 'Style & Read!';
         btn.addEventListener('click', () => this.openChapter(ch));
       } else if (prevUnlocked) {
         btn.classList.add('unlockable');
@@ -105,14 +175,21 @@ export class StoryView {
       card.append(thumb, info, btn);
       this.listEl.appendChild(card);
     });
+
+    // Live-refresh Story modal if open during dress-up purchases
+    if (this.activeReader && !this.modalBackdrop.classList.contains('hidden')) {
+      this.renderReader();
+    }
   }
 
   openChapter(chapter) {
     this.activeReader = {
       chapter,
-      phase: 'intro', // 'intro' | 'choice' | 'outcome'
+      phase: chapter.dressupChallenge ? 'dressup' : 'intro', // 'dressup' | 'intro' | 'choice' | 'outcome'
       beatIdx: 0,
       chosen: null,
+      dressChar: 'lily', // 'lily' | 'farrah'
+      dressSlot: 'tops',
     };
     this.modalBackdrop.classList.remove('hidden');
     this.renderReader();
@@ -121,6 +198,208 @@ export class StoryView {
   closeModal() {
     this.modalBackdrop.classList.add('hidden');
     this.activeReader = null;
+  }
+
+  renderDressupPhase(ch) {
+    const r = this.activeReader;
+    const state = this.store.getState();
+    const challenge = ch.dressupChallenge;
+    const sceneTags = new Set(challenge.tags || []);
+    const recLilySet = new Set(challenge.lilyOptions || []);
+    const recFarrahSet = new Set(challenge.farrahOptions || []);
+
+    const lilyStyled = Object.values(state.equippedLily || {}).some((id) => id && !id.endsWith('_none'));
+    const farrahStyled = Object.values(state.equippedDressup || {}).some((id) => id && !id.endsWith('_none'));
+    const bothReady = lilyStyled && farrahStyled;
+
+    const banner = document.createElement('div');
+    banner.className = 'story-dressup-brief';
+    const bTitle = document.createElement('div');
+    bTitle.className = 'story-dressup-title';
+    bTitle.textContent = `Occasion Style: ${challenge.occasion}`;
+    const bSub = document.createElement('div');
+    bSub.className = 'story-dressup-sub';
+    bSub.textContent = challenge.prompt;
+    banner.append(bTitle, bSub);
+    this.modalBody.appendChild(banner);
+
+    // Side-by-side Live Full-Body Duo Preview (3D Lily + Farrah)
+    const duo = document.createElement('div');
+    duo.className = 'duo-preview-card story-fullbody-duo';
+
+    const lilyWrap = createLilyStageNode(state.equippedLily, 'duo-preview-slot duo-lily fullbody');
+    const lilyStatus = document.createElement('span');
+    lilyStatus.className = lilyStyled ? 'duo-name-badge ready' : 'duo-name-badge';
+    lilyStatus.textContent = lilyStyled ? 'Lily Styled ✓' : 'Style Lily';
+    lilyWrap.appendChild(lilyStatus);
+
+    const farrahWrap = document.createElement('div');
+    farrahWrap.className = 'duo-preview-slot duo-farrah';
+    farrahWrap.innerHTML = renderHomeSceneSvg(
+      { house: 'house_starter', bed: state.equippedHouse.bed, rug: state.equippedHouse.rug, yard: 'yard_daisies' },
+      state.equippedDressup,
+      'happy',
+      []
+    );
+    const farrahStatus = document.createElement('span');
+    farrahStatus.className = farrahStyled ? 'duo-name-badge ready' : 'duo-name-badge';
+    farrahStatus.textContent = farrahStyled ? 'Farrah Styled ✓' : 'Style Farrah';
+    farrahWrap.appendChild(farrahStatus);
+
+    duo.append(lilyWrap, farrahWrap);
+    this.modalBody.appendChild(duo);
+
+    // Character Switcher (`Lily` | `Farrah`)
+    const charBar = document.createElement('div');
+    charBar.className = 'locker-char-bar';
+    for (const [charId, label] of [
+      ['lily', 'Style Lily (6 Menus)'],
+      ['farrah', 'Style Farrah (4 Menus)'],
+    ]) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = r.dressChar === charId ? 'char-pill active' : 'char-pill';
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        audio.playTap();
+        r.dressChar = charId;
+        r.dressSlot = charId === 'lily' ? 'tops' : 'hat';
+        this.renderReader();
+      });
+      charBar.appendChild(btn);
+    }
+    this.modalBody.appendChild(charBar);
+
+    // Category Sub-Menu (Tops / Bottoms / Jackets / Hats / Glasses / Shoes for Lily, 5+ choices each!)
+    const isLily = r.dressChar === 'lily';
+    const categories = isLily ? LILY_CATEGORIES : DRESSUP_CATEGORIES;
+    if (!categories.some((c) => c.id === r.dressSlot)) {
+      r.dressSlot = categories[0].id;
+    }
+
+    const subtabs = document.createElement('div');
+    subtabs.className = 'home-subtabs story-dressup-subtabs';
+    for (const cat of categories) {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = cat.id === r.dressSlot ? 'subtab-pill active' : 'subtab-pill';
+      pill.textContent = cat.label;
+      pill.addEventListener('click', () => {
+        audio.playTap();
+        r.dressSlot = cat.id;
+        this.renderReader();
+      });
+      subtabs.appendChild(pill);
+    }
+    this.modalBody.appendChild(subtabs);
+
+    // Full Category Rack (all 5-7 choices in the selected category, highlighting occasion matches!)
+    const catalogType = isLily ? 'lily' : 'dressup';
+    const catalog = isLily ? LILY_DRESSUP_ITEMS : DRESSUP_ITEMS;
+    const ownedList = isLily ? state.ownedLily : state.ownedDressup;
+    const equipMap = isLily ? state.equippedLily : state.equippedDressup;
+    const recSet = isLily ? recLilySet : recFarrahSet;
+
+    const slotItems = catalog
+      .filter((item) => item.slot === r.dressSlot && !item.id.endsWith('_none'))
+      .sort((a, b) => {
+        const aHit = recSet.has(a.id) || (a.tags || []).some((t) => sceneTags.has(t)) ? 1 : 0;
+        const bHit = recSet.has(b.id) || (b.tags || []).some((t) => sceneTags.has(t)) ? 1 : 0;
+        if (bHit !== aHit) return bHit - aHit;
+        return a.cost - b.cost;
+      });
+
+    const row = document.createElement('div');
+    row.className = 'story-rack-grid story-rack-scroll';
+
+    for (const item of slotItems) {
+      const isOwned = ownedList.includes(item.id);
+      const isEquipped = equipMap[item.slot] === item.id;
+      const isSceneFit = recSet.has(item.id) || (item.tags || []).some((t) => sceneTags.has(t));
+      const canAfford =
+        item.currency === 'bones' ? state.bones >= item.cost : state.treats >= item.cost;
+
+      const card = document.createElement('div');
+      card.className = isEquipped ? 'story-rack-card equipped' : 'story-rack-card';
+      if (isSceneFit) card.classList.add('scene-fit');
+
+      if (isSceneFit) {
+        const fitBadge = document.createElement('span');
+        fitBadge.className = 'scene-fit-pill';
+        fitBadge.textContent = 'Fits Scene';
+        card.appendChild(fitBadge);
+      }
+
+      const sw = document.createElement('div');
+      sw.className = 'story-rack-swatch';
+      sw.innerHTML = getCatalogSwatchSvg(item.id);
+
+      const nm = document.createElement('div');
+      nm.className = 'story-rack-name';
+      nm.textContent = item.name;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'catalog-btn';
+
+      if (isEquipped) {
+        btn.classList.add('is-equipped');
+        btn.disabled = true;
+        const ic = document.createElement('span');
+        ic.className = 'ui-icon xs';
+        ic.innerHTML = getUiIconSvg('check');
+        const tx = document.createElement('span');
+        tx.textContent = 'Wearing';
+        btn.append(ic, tx);
+      } else if (isOwned) {
+        btn.classList.add('is-owned');
+        btn.textContent = 'Wear Free';
+        btn.addEventListener('click', () => {
+          this.store.mutate((s) => buyOrEquipCosmetic(s, catalogType, item.id), ['home', 'story']);
+          audio.playTap();
+        });
+      } else {
+        btn.classList.add('is-buy');
+        btn.disabled = !canAfford;
+        const ic = document.createElement('span');
+        ic.className = 'ui-icon xs';
+        ic.innerHTML = getUiIconSvg(item.currency === 'bones' ? 'bone' : 'treat');
+        const tx = document.createElement('span');
+        tx.textContent = String(item.cost);
+        btn.append(ic, tx);
+        btn.addEventListener('click', () => {
+          const res = this.store.mutate(
+            (s) => buyOrEquipCosmetic(s, catalogType, item.id),
+            ['home', 'economy', 'story']
+          );
+          if (res.ok) {
+            audio.playMilestone();
+            this.uiHooks.showToast(`Bought ${item.name} & saved permanently to Locker!`, 'milestone');
+          } else {
+            audio.playSoftThud();
+          }
+        });
+      }
+
+      card.append(sw, nm, btn);
+      row.appendChild(card);
+    }
+    this.modalBody.appendChild(row);
+
+    const startBtn = document.createElement('button');
+    startBtn.type = 'button';
+    startBtn.className = 'story-next-btn';
+    startBtn.disabled = !bothReady;
+    startBtn.textContent = bothReady
+      ? `Start Chapter ${ch.number} in Style! →`
+      : 'Style Lily & Farrah (1+ each) to Start';
+    startBtn.addEventListener('click', () => {
+      audio.playYip();
+      this.activeReader.phase = 'intro';
+      this.activeReader.beatIdx = 0;
+      this.renderReader();
+    });
+    this.modalBody.appendChild(startBtn);
   }
 
   renderReader() {
@@ -144,6 +423,12 @@ export class StoryView {
     closeBtn.addEventListener('click', () => this.closeModal());
     header.append(title, closeBtn);
     this.modalBody.appendChild(header);
+
+    // Phase 0: Required Story Contextual Dress-Up!
+    if (r.phase === 'dressup' && ch.dressupChallenge) {
+      this.renderDressupPhase(ch);
+      return;
+    }
 
     // Determine current comic beat
     let beat = null;
@@ -240,7 +525,7 @@ export class StoryView {
         }
         const res = this.store.mutate(
           (s) => completeStoryChapter(s, ch.id, r.chosen.id),
-          ['story', 'economy']
+          ['story', 'economy', 'home']
         );
         if (res.firstTime) {
           audio.playMilestone();
@@ -249,7 +534,11 @@ export class StoryView {
             'milestone'
           );
           for (const lu of res.levelUps) {
-            this.uiHooks.showToast(`Level ${lu.level}! +${lu.bones} Golden Bones!`, 'milestone');
+            if (this.uiHooks.showLevelUpModal) {
+              this.uiHooks.showLevelUpModal(lu);
+            } else {
+              this.uiHooks.showToast(`Level ${lu.level}! +${lu.bones} Golden Bones!`, 'milestone');
+            }
           }
         } else {
           audio.playOrder();

@@ -13,12 +13,21 @@ import { CHAINS, CHAIN_IDS } from './data/chains.js';
 import { STORY_CHAPTERS } from './data/story.js';
 import { validateCatalog } from './data/validate.js';
 import { mountGlobalSvgDefs } from './art/svgPrimitives.js';
-import { getBoneIconSvg, getChestSvg, getProducerSvg, getTreatIconSvg } from './art/svgItems.js';
-import { getUiIconSvg } from './art/svgIcons.js';
+import {
+  getBoneIconSvg,
+  getChestSvg,
+  getItemSvg,
+  getLuckyBowlSvg,
+  getProducerSvg,
+  getTreatIconSvg,
+} from './art/svgItems.js';
+import { getCatalogSwatchSvg, getUiIconSvg } from './art/svgIcons.js';
 import { GameStore } from './engine/state.js';
 import {
+  buyOrEquipCosmetic,
   getUnlockedChains,
   matchOrderOnBoard,
+  openLuckyBowl,
   openMysteryChest,
   upgradeProducer,
 } from './engine/mergeEngine.js';
@@ -78,7 +87,223 @@ function bootstrap() {
     setTimeout(() => toast.remove(), 2900);
   }
 
-  const uiHooks = { showToast };
+  // ==================== Lucky Dog Bowl 3-Card Rip-Open Modal ====================
+  const bowlModal = document.getElementById('bowl-modal');
+  const bowlBody = document.getElementById('bowl-modal-body');
+  let activeBowlState = null;
+
+  function closeBowlModal() {
+    if (bowlModal) bowlModal.classList.add('hidden');
+    activeBowlState = null;
+  }
+
+  function renderBowlModal() {
+    if (!bowlBody || !activeBowlState) return;
+    const { cards, revealed } = activeBowlState;
+    const allRevealed = revealed.every(Boolean);
+
+    bowlBody.textContent = '';
+
+    const header = document.createElement('div');
+    header.className = 'modal-header';
+    const h2 = document.createElement('h2');
+    h2.className = 'modal-title';
+    h2.textContent = 'Lucky Dog Bowl — Rip 3 Prizes!';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'modal-close';
+    closeBtn.setAttribute('aria-label', 'Close');
+    closeBtn.innerHTML = getUiIconSvg('close');
+    closeBtn.addEventListener('click', closeBowlModal);
+    header.append(h2, closeBtn);
+    bowlBody.appendChild(header);
+
+    const sub = document.createElement('p');
+    sub.className = 'bowl-subtitle';
+    sub.textContent = allRevealed
+      ? 'Jackpot! Every reward has been delivered to your bank & board!'
+      : 'Tap each foil card to rip it open—or smash "Rip All 3!" for an instant slot reveal!';
+    bowlBody.appendChild(sub);
+
+    const cardRow = document.createElement('div');
+    cardRow.className = 'bowl-cards-grid';
+
+    cards.forEach((card, idx) => {
+      const isOpen = revealed[idx];
+      const slot = document.createElement('button');
+      slot.type = 'button';
+      slot.className = isOpen
+        ? `bowl-prize-card revealed rarity-${card.rarity || 'cozy'}`
+        : 'bowl-prize-card sealed';
+
+      if (!isOpen) {
+        const seal = document.createElement('div');
+        seal.className = 'bowl-foil-seal';
+        seal.innerHTML = getLuckyBowlSvg(3);
+        const prompt = document.createElement('div');
+        prompt.className = 'bowl-foil-cta';
+        prompt.textContent = 'TAP TO RIP!';
+        slot.append(seal, prompt);
+        slot.addEventListener('click', () => {
+          audio.playBowlRip();
+          activeBowlState.revealed[idx] = true;
+          if (activeBowlState.revealed.every(Boolean)) {
+            audio.playMilestone();
+          }
+          renderBowlModal();
+        });
+      } else {
+        const art = document.createElement('div');
+        art.className = 'bowl-reward-art';
+        if (card.type === 'treats') art.innerHTML = getTreatIconSvg();
+        else if (card.type === 'bones') art.innerHTML = getBoneIconSvg();
+        else art.innerHTML = getItemSvg(card.chain, card.tier);
+
+        const lbl = document.createElement('div');
+        lbl.className = 'bowl-reward-label';
+        lbl.textContent = card.label;
+
+        const desc = document.createElement('div');
+        desc.className = 'bowl-reward-sub';
+        desc.textContent = card.sub;
+
+        slot.append(art, lbl, desc);
+      }
+
+      cardRow.appendChild(slot);
+    });
+    bowlBody.appendChild(cardRow);
+
+    const cta = document.createElement('button');
+    cta.type = 'button';
+    cta.className = 'story-next-btn';
+    if (!allRevealed) {
+      cta.textContent = 'Rip All 3 Cards!';
+      cta.addEventListener('click', () => {
+        audio.playMilestone();
+        activeBowlState.revealed = cards.map(() => true);
+        renderBowlModal();
+      });
+    } else {
+      cta.textContent = 'Awesome! Back to Board';
+      cta.addEventListener('click', closeBowlModal);
+    }
+    bowlBody.appendChild(cta);
+  }
+
+  function openLuckyBowlModal(tileIdx) {
+    const res = store.mutate(
+      (s) => openLuckyBowl(s, tileIdx),
+      ['board', 'orders', 'economy']
+    );
+    if (!res.ok) return;
+    activeBowlState = {
+      cards: res.cards,
+      revealed: res.cards.map(() => false),
+    };
+    renderBowlModal();
+    if (bowlModal) bowlModal.classList.remove('hidden');
+  }
+
+  if (bowlModal) {
+    bowlModal.addEventListener('click', (e) => {
+      if (e.target === bowlModal) closeBowlModal();
+    });
+  }
+
+  // ==================== XP Level-Up Wearable Prize Modal ====================
+  const levelupModal = document.getElementById('levelup-modal');
+  const levelupBody = document.getElementById('levelup-modal-body');
+
+  function closeLevelUpModal() {
+    if (levelupModal) levelupModal.classList.add('hidden');
+  }
+
+  function showLevelUpModal(lu) {
+    if (!lu || !levelupModal || !levelupBody) {
+      if (lu) showToast(`Level ${lu.level}! +${lu.bones} Golden Bones!`, 'milestone');
+      return;
+    }
+
+    levelupBody.textContent = '';
+
+    const header = document.createElement('div');
+    header.className = 'modal-header';
+    const h2 = document.createElement('h2');
+    h2.className = 'modal-title';
+    h2.textContent = `Level ${lu.level} Reached!`;
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'modal-close';
+    closeBtn.setAttribute('aria-label', 'Close');
+    closeBtn.innerHTML = getUiIconSvg('close');
+    closeBtn.addEventListener('click', closeLevelUpModal);
+    header.append(h2, closeBtn);
+    levelupBody.appendChild(header);
+
+    const bonesPill = document.createElement('div');
+    bonesPill.className = 'levelup-bones-pill';
+    bonesPill.appendChild(createIconTextSpan('bone', `+${lu.bones} Golden Bones Earned!`, 'sm'));
+    levelupBody.appendChild(bonesPill);
+
+    if (lu.wearable) {
+      const box = document.createElement('div');
+      box.className = 'levelup-prize-showcase';
+
+      const sw = document.createElement('div');
+      sw.className = 'levelup-prize-swatch';
+      sw.innerHTML = getCatalogSwatchSvg(lu.wearable.itemId);
+
+      const who = lu.wearable.target === 'lily' ? 'Lily (3D)' : 'Farrah';
+      const title = document.createElement('div');
+      title.className = 'levelup-prize-name';
+      title.textContent = `${lu.wearable.title}`;
+
+      const sub = document.createElement('div');
+      sub.className = 'levelup-prize-sub';
+      sub.textContent = `New Wearable Prize for ${who} · Saved to Locker!`;
+
+      box.append(sw, title, sub);
+      levelupBody.appendChild(box);
+
+      const equipBtn = document.createElement('button');
+      equipBtn.type = 'button';
+      equipBtn.className = 'story-next-btn';
+      equipBtn.textContent = `Equip on ${who} Now!`;
+      equipBtn.addEventListener('click', () => {
+        store.mutate(
+          (s) =>
+            buyOrEquipCosmetic(
+              s,
+              lu.wearable.target === 'lily' ? 'lily' : 'dressup',
+              lu.wearable.itemId
+            ),
+          ['home', 'story']
+        );
+        audio.playOrder();
+        showToast(`Equipped ${lu.wearable.title} on ${who}!`, 'milestone');
+        closeLevelUpModal();
+      });
+      levelupBody.appendChild(equipBtn);
+    } else {
+      const okBtn = document.createElement('button');
+      okBtn.type = 'button';
+      okBtn.className = 'story-next-btn';
+      okBtn.textContent = 'Keep Merging!';
+      okBtn.addEventListener('click', closeLevelUpModal);
+      levelupBody.appendChild(okBtn);
+    }
+
+    levelupModal.classList.remove('hidden');
+  }
+
+  if (levelupModal) {
+    levelupModal.addEventListener('click', (e) => {
+      if (e.target === levelupModal) closeLevelUpModal();
+    });
+  }
+
+  const uiHooks = { showToast, openLuckyBowlModal, showLevelUpModal };
 
   // Instantiate the 3 tab views
   const boardView = new BoardView(store, uiHooks);
@@ -113,7 +338,10 @@ function bootstrap() {
     const canUnlockStory = Boolean(nextLockedCh && state.treats >= nextLockedCh.treatCost);
     badgeStory.classList.toggle('hidden', !canUnlockStory);
 
-    badgeHome.classList.toggle('hidden', state.snackPouch.length === 0);
+    const homeReady =
+      (state.snackPouch && state.snackPouch.length > 0) ||
+      (state.toyBasket && state.toyBasket.length > 0);
+    badgeHome.classList.toggle('hidden', !homeReady);
   }
 
   // Subscribe views to sliced state updates
@@ -456,7 +684,26 @@ function bootstrap() {
         showToast('Fresh adventure started! Welcome back, Farrah & Lily!');
       });
       row.append(note, resetBtn);
-      resetBox.append(rTitle, row);
+
+      const keepRow = document.createElement('div');
+      keepRow.className = 'settings-row';
+      keepRow.style.marginTop = '8px';
+      const keepNote = document.createElement('span');
+      keepNote.className = 'catalog-note';
+      keepNote.textContent = 'Reset Story, Locker & Board while keeping all Dog Treats & Golden Bones.';
+      const keepBtn = document.createElement('button');
+      keepBtn.type = 'button';
+      keepBtn.className = 'insp-btn primary';
+      keepBtn.textContent = 'Keep Coins Reset';
+      keepBtn.addEventListener('click', () => {
+        store.resetKeepCurrency();
+        settingsModal.classList.add('hidden');
+        audio.playOrder();
+        showToast('Story, Locker & Board reset — all your Dog Treats & Golden Bones are safe!', 'milestone');
+      });
+      keepRow.append(keepNote, keepBtn);
+
+      resetBox.append(rTitle, row, keepRow);
       settingsBody.appendChild(resetBox);
     } else {
       // RECOMMEND A FEATURE TAB

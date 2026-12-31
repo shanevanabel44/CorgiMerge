@@ -137,6 +137,32 @@ class CozyAudio {
   playSoftThud() {
     this.playTone(180, { type: 'sine', duration: 0.09, gain: 0.18, slideTo: 120 });
   }
+
+  playComboChime(step = 2) {
+    const idx = Math.min(PENTATONIC.length - 1, Math.max(1, step));
+    const freq = PENTATONIC[idx];
+    this.playTone(freq, { type: 'triangle', duration: 0.14, gain: 0.25 });
+    this.playTone(freq * 1.25, { type: 'sine', duration: 0.18, gain: 0.22, delay: 0.05 });
+    if (step >= 5) {
+      this.playTone(1318.5, { type: 'sine', duration: 0.26, gain: 0.26, delay: 0.1 });
+    }
+    this.haptic(step >= 5 ? [14, 24, 18] : 10);
+  }
+
+  playBowlRip() {
+    this.playTone(440, { type: 'triangle', duration: 0.09, gain: 0.22, slideTo: 740 });
+    this.playTone(880, { type: 'sine', duration: 0.18, gain: 0.25, delay: 0.06 });
+    this.haptic([10, 18, 12]);
+  }
+
+  playJudgePaddle(score = 8) {
+    const base = 360 + Math.min(10, Math.max(1, score)) * 58;
+    this.playTone(base, { type: 'triangle', duration: 0.15, gain: 0.25 });
+    if (score >= 8) {
+      this.playTone(base * 1.25, { type: 'sine', duration: 0.2, gain: 0.22, delay: 0.06 });
+    }
+    this.haptic(score >= 8 ? 14 : 8);
+  }
 }
 
 export const audio = new CozyAudio();

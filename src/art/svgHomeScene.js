@@ -417,6 +417,23 @@ function renderOutfitLayer(outfitId) {
         <circle cx="200" cy="191.5" r="4" fill="url(#fm-pal-gold)" ${S_THIN}/>
       </g>`;
 
+    case 'outfit_tuxedo': // XP Prize: Tailored Sapphire Velvet Tuxedo Jacket + Satin Lapels
+      return `<g>
+        <path d="M164 170 C160 193 170 206 200 206 C230 206 240 193 236 170 Z" fill="url(#fm-pal-velvet-night)" ${S}/>
+        <polygon points="187,172 200,196 213,172" fill="#FFFFFF" ${S_THIN}/>
+        <path d="M180 171 L195 194 M220 171 L205 194" stroke="url(#fm-pal-gold)" stroke-width="3.2"/>
+        <circle cx="200" cy="186" r="2.3" fill="url(#fm-pal-gold)"/>
+        <circle cx="200" cy="194" r="2.3" fill="url(#fm-pal-gold)"/>
+      </g>`;
+
+    case 'outfit_gala_cape': // XP Prize: Starlight Royal Velvet Gala Cape + Gold Clasp
+      return `<g>
+        <path d="M162 170 C154 192 164 208 200 208 C236 208 246 192 238 170 Q200 184 162 170 Z" fill="url(#fm-pal-lavender)" ${S}/>
+        <path d="M164 198 Q200 207 236 198" stroke="url(#fm-pal-gold)" stroke-width="3"/>
+        <circle cx="200" cy="176" r="5" fill="url(#fm-pal-gold)" ${S_THIN}/>
+        ${sparkle(177, 192, 4, '#FFF8D0')}${sparkle(223, 192, 4, '#FFF8D0')}
+      </g>`;
+
     default:
       return '';
   }
@@ -482,6 +499,16 @@ function renderNeckLayer(neckId) {
         <path d="M200 191.5 C193 186.5 192 180.5 195.5 178.5 C197.8 177.2 199.5 179.5 200 181 C200.5 179.5 202.2 177.2 204.5 178.5 C208 180.5 207 186.5 200 191.5 Z" fill="url(#fm-pal-gold)" ${S_THIN}/>
       </g>`;
 
+    case 'neck_ribbon_gold': // XP Prize: Sunburst Satin Gold Ribbon + Turquoise Gem
+      return `<g>
+        <path d="M172 167 Q200 176 228 167 L226 173 Q200 182 174 173 Z" fill="url(#fm-pal-gold)" ${S_THIN}/>
+        <g transform="translate(200, 178)">
+          <path d="M-19 -6 C-22 2 -18 9 -2 3 L2 3 C18 9 22 2 19 -6 C12 -10 3 -4 0 -1 C-3 -4 -12 -10 -19 -6 Z" fill="url(#fm-pal-gold)" ${S}/>
+          <path d="M-4 4 L-11 16 M4 4 L11 16" stroke="url(#fm-pal-gold)" stroke-width="3.6"/>
+          <circle cx="0" cy="0" r="4.5" fill="url(#fm-pal-turquoise)" ${S_THIN}/>
+        </g>
+      </g>`;
+
     default:
       return '';
   }
@@ -495,6 +522,14 @@ function renderEyewearLayer(eyeId) {
         <circle cx="215" cy="143" r="11" fill="rgba(166,242,248,0.34)" stroke="url(#fm-pal-gold)" stroke-width="3.2"/>
         <path d="M196 142 Q200 139 204 142" stroke="url(#fm-pal-gold)" stroke-width="2.8"/>
         <path d="M179 138 L185 135 M209 138 L215 135" stroke="rgba(255,255,255,0.85)" stroke-width="2.2"/>
+      </g>`;
+
+    case 'eye_coastal': // Coastal Turquoise Retro Wayfarer Shades
+      return `<g>
+        <rect x="172" y="135" width="24" height="16" rx="5" fill="#1C3F4D" stroke="url(#fm-pal-turquoise)" stroke-width="3.4"/>
+        <rect x="204" y="135" width="24" height="16" rx="5" fill="#1C3F4D" stroke="url(#fm-pal-turquoise)" stroke-width="3.4"/>
+        <line x1="196" y1="140" x2="204" y2="140" stroke="url(#fm-pal-turquoise)" stroke-width="3.2"/>
+        <path d="M177 146 L186 139 M209 146 L218 139" stroke="rgba(190,252,255,0.75)" stroke-width="2.2"/>
       </g>`;
 
     case 'eye_hearts': // Plump Glossy Ruby Heart Shades with Glass Highlights
@@ -609,6 +644,14 @@ function renderHatLayer(hatId) {
         <circle cx="210" cy="113" r="2.3" fill="url(#fm-pal-turquoise)"/>
       </g>`;
 
+    case 'hat_explorer': // XP Prize: Trailblazer Safari Adventure Hat + Paw Compass Badge
+      return `<g>
+        <ellipse cx="200" cy="119" rx="35" ry="7.5" fill="url(#fm-pal-wood)" ${S}/>
+        <path d="M177 117 C178 96 222 96 223 117 Z" fill="url(#fm-pal-biscuit)" ${S}/>
+        <path d="M178 111 Q200 117 222 111 L222 116 Q200 122 178 116 Z" fill="url(#fm-pal-sage)" ${S_THIN}/>
+        <circle cx="200" cy="112" r="4.8" fill="url(#fm-pal-gold)" ${S_THIN}/>
+      </g>`;
+
     default:
       return '';
   }
@@ -628,13 +671,54 @@ function hasStyledAura(dressEquip) {
   return equippedCount >= 2 || hasRareOrRoyal;
 }
 
+/** Render Farrah's interactive Woven Toy Basket beside her bed (fills up visually as you add toys!) */
+function renderToyBasketProp(toyBasket = []) {
+  const count = toyBasket.length;
+  const maxTier = count > 0 ? Math.max(...toyBasket.map((t) => t.tier || 1)) : 0;
+
+  let peekingToys = '';
+  if (count >= 1) {
+    peekingToys += `
+      <circle cx="62" cy="186" r="9.5" fill="url(#fm-pal-lime)" ${S_THIN}/>
+      <path d="M56 180 Q62 186 56 192" stroke="#FFFFFF" stroke-width="1.8"/>
+    `;
+  }
+  if (count >= 2 || maxTier >= 2) {
+    peekingToys += `
+      <circle cx="84" cy="184" r="9" fill="url(#fm-pal-gold-rad)" ${S_THIN}/>
+      <path d="M91 184 C97 184 97 189 90 190 Z" fill="url(#fm-pal-coral)" ${S_THIN}/>
+      <circle cx="86" cy="182" r="1.6" fill="${INK}"/>
+    `;
+  }
+  if (count >= 3 || maxTier >= 3) {
+    peekingToys += `
+      <circle cx="73" cy="179" r="8" fill="url(#fm-pal-berry)" ${S_THIN}/>
+      <circle cx="73" cy="179" r="3.8" fill="#FFD6E2"/>
+    `;
+  }
+
+  return `<g class="fm-home-toy-basket" transform="translate(0, 8)">
+    <ellipse cx="73" cy="222" rx="28" ry="6.5" fill="rgba(46,24,12,0.25)"/>
+    ${peekingToys}
+    <path d="M46 192 L100 192 L93 218 C92 221 86 223 73 223 C60 223 54 221 53 218 Z" fill="url(#fm-pal-wood)" ${S}/>
+    <path d="M50 202 L96 202 M52 211 L94 211 M62 194 L63 220 M73 194 L73 221 M84 194 L83 220" stroke="#7A4418" stroke-width="1.6"/>
+    <path d="M44 190 L102 190 L100 198 Q93 202 86 198 Q79 202 73 198 Q67 202 60 198 Q53 202 46 198 Z" fill="url(#fm-pal-coral)" ${S_THIN}/>
+    <rect x="43" y="186" width="60" height="7" rx="3.5" fill="#FCE0B4" ${S_THIN}/>
+    <circle cx="73" cy="209" r="7" fill="url(#fm-pal-gold-rad)" ${S_THIN}/>
+    <circle cx="73" cy="211" r="2.2" fill="${INK}"/>
+    <circle cx="70" cy="208" r="1.2" fill="${INK}"/><circle cx="73" cy="206.8" r="1.2" fill="${INK}"/><circle cx="76" cy="208" r="1.2" fill="${INK}"/>
+    ${count > 0 ? sparkle(96, 178, 5, '#FFF5B0') : ''}
+  </g>`;
+}
+
 /**
  * Render the complete boutique layered Home Stage SVG overlay.
  * @param {{ house: string, bed: string, rug: string, yard: string }} homeEquip
  * @param {{ hat: string, neck: string, outfit: string, eyewear: string }} dressEquip
  * @param {'idle' | 'happy' | 'munch'} mood
+ * @param {Array<{ chain: string, tier: number }>} [toyBasket=[]]
  */
-export function renderHomeSceneSvg(homeEquip, dressEquip, mood = 'idle') {
+export function renderHomeSceneSvg(homeEquip, dressEquip, mood = 'idle', toyBasket = []) {
   const eyes =
     mood === 'happy' || mood === 'munch'
       ? `<path d="M180 143 Q185.5 136.5 191 143" ${S}/><path d="M209 143 Q214.5 136.5 220 143" ${S}/>`
@@ -661,6 +745,7 @@ export function renderHomeSceneSvg(homeEquip, dressEquip, mood = 'idle') {
     ${homeEquip.house === 'house_tent' ? renderTentBackdropSvg() : ''}
     ${renderYardOverlay(homeEquip.yard)}
     ${renderRug(homeEquip.rug)}
+    ${renderToyBasketProp(toyBasket)}
     ${renderBed(homeEquip.bed)}
 
     <!-- Ultra-Detailed Boutique Tri-Color Farrah the Corgi -->

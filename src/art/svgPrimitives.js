@@ -192,6 +192,74 @@ export function mountGlobalSvgDefs() {
       <stop offset="55%" stop-color="#D9A066"/>
       <stop offset="100%" stop-color="#A36936"/>
     </linearGradient>
+
+    <!-- Pixar/3D-Animation Cylindrical Soft-Lit Garment Gradients (for Full-Body Lily) -->
+    <linearGradient id="fm-3d-ivory" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#EAE0D2"/>
+      <stop offset="30%" stop-color="#FFFDF8"/>
+      <stop offset="72%" stop-color="#F3EAE0"/>
+      <stop offset="100%" stop-color="#D5C8B8"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-coral" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#D95745"/>
+      <stop offset="32%" stop-color="#FF8C78"/>
+      <stop offset="70%" stop-color="#EE6450"/>
+      <stop offset="100%" stop-color="#BD3D2D"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-berry" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#9E2748"/>
+      <stop offset="32%" stop-color="#E86284"/>
+      <stop offset="70%" stop-color="#C83C62"/>
+      <stop offset="100%" stop-color="#871B3A"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-turq" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#14868E"/>
+      <stop offset="32%" stop-color="#56DFE2"/>
+      <stop offset="72%" stop-color="#22B6BD"/>
+      <stop offset="100%" stop-color="#0E6C73"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-navy" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#172A44"/>
+      <stop offset="34%" stop-color="#355682"/>
+      <stop offset="72%" stop-color="#223B5C"/>
+      <stop offset="100%" stop-color="#112036"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-denim" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#2F5B8C"/>
+      <stop offset="34%" stop-color="#699ED4"/>
+      <stop offset="72%" stop-color="#4578B0"/>
+      <stop offset="100%" stop-color="#254A75"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-khaki" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#A68B6B"/>
+      <stop offset="34%" stop-color="#DFC8A8"/>
+      <stop offset="72%" stop-color="#C4AA88"/>
+      <stop offset="100%" stop-color="#8F7556"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-gold" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#D48B14"/>
+      <stop offset="34%" stop-color="#FFE678"/>
+      <stop offset="72%" stop-color="#F5B82E"/>
+      <stop offset="100%" stop-color="#B8710A"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-midnight" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#1A1833"/>
+      <stop offset="34%" stop-color="#4A4278"/>
+      <stop offset="72%" stop-color="#2B2652"/>
+      <stop offset="100%" stop-color="#131126"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-leather" x1="0" y1="0" x2="1" y2="0.15">
+      <stop offset="0%" stop-color="#5E351B"/>
+      <stop offset="35%" stop-color="#A6683C"/>
+      <stop offset="72%" stop-color="#7D4825"/>
+      <stop offset="100%" stop-color="#4A2712"/>
+    </linearGradient>
+    <linearGradient id="fm-3d-volume" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="rgba(60,32,16,0.16)"/>
+      <stop offset="28%" stop-color="rgba(255,255,255,0.14)"/>
+      <stop offset="68%" stop-color="rgba(0,0,0,0)"/>
+      <stop offset="100%" stop-color="rgba(52,28,14,0.22)"/>
+    </linearGradient>
   </defs>`;
 }
 

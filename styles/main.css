@@ -2264,6 +2264,835 @@ button:disabled {
   }
 }
 
+/* ==========================================================================
+   v2 Feature Styles — Combo Meter, Lucky Dog Bowl, 3-Item Orders,
+   3D Lily Locker, Home Toy Basket, Story Dress-Up & Dog Show Judging Panel
+   ========================================================================== */
+
+/* 3-Item Order Card Compact Scaling (keeps faces 100% uncovered on 390px phones!) */
+.order-reqs.reqs-3 {
+  gap: 3px;
+}
+.order-reqs.reqs-3 .req-chip {
+  width: 26px;
+  height: 26px;
+  border-width: 1.5px;
+}
+
+/* Rapid-Merge Combo Meter Pill */
+.combo-pill {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px 4px 8px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #FF7F62, #E8432E);
+  border: 2px solid #FFF5D1;
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  box-shadow: 0 3px 0 #9E2414, 0 6px 14px rgba(232, 67, 46, 0.35);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.combo-pill.fever {
+  background: linear-gradient(180deg, #FFE46B, #F29C14);
+  color: #4D2204;
+  border-color: #FFFFFF;
+  box-shadow: 0 3px 0 #A85D06, 0 0 18px rgba(255, 202, 58, 0.85);
+}
+.combo-timer-track {
+  width: 48px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(0, 0, 0, 0.25);
+  overflow: hidden;
+}
+.combo-timer-fill {
+  height: 100%;
+  width: 100%;
+  background: #FFF9D0;
+  border-radius: var(--radius-pill);
+}
+.fx-float-text.combo {
+  color: #FFF9C4;
+  background: linear-gradient(180deg, #FF7656, #D93824);
+  border: 1.5px solid #FFFFFF;
+  border-radius: var(--radius-pill);
+  padding: 2px 7px;
+  font-size: 11px;
+  text-shadow: none;
+  box-shadow: 0 2px 6px rgba(138, 28, 12, 0.35);
+}
+
+/* Physical Lucky Dog Bowl Tile on Board */
+.tile.is-bowl {
+  background: radial-gradient(circle at 50% 44%, #FFFCE0 0%, #FFE494 64%, #F2B638 100%);
+  border: 2px solid #FFFFFF;
+  box-shadow: inset 0 0 0 1.5px #E89614, 0 0 12px rgba(255, 202, 58, 0.65);
+  animation: bowlPulse 1.6s ease-in-out infinite;
+}
+@keyframes bowlPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045); }
+}
+.bowl-badge {
+  position: absolute;
+  bottom: 1px;
+  right: 2px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #FF6752, #D93824);
+  color: #FFFFFF;
+  border: 1.5px solid #FFFFFF;
+  font-size: 8.5px;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  pointer-events: none;
+}
+
+/* Lucky Dog Bowl 3-Card Rip-Open Modal */
+.bowl-modal-card,
+.levelup-modal-card {
+  max-width: 400px;
+}
+.bowl-subtitle {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-align: center;
+  margin: 0 0 12px;
+}
+.bowl-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.bowl-prize-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 144px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  border: 2.5px solid #FFFFFF;
+  text-align: center;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+.bowl-prize-card.sealed {
+  background: linear-gradient(160deg, #1BBCC2 0%, #0E8791 55%, #095C66 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 0 #07434B, 0 6px 14px rgba(14, 135, 145, 0.35);
+}
+.bowl-prize-card.sealed:active {
+  transform: scale(0.95);
+}
+.bowl-foil-seal {
+  width: 62px;
+  height: 62px;
+}
+.bowl-foil-seal svg {
+  width: 100%;
+  height: 100%;
+}
+.bowl-foil-cta {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 3px 7px;
+  border-radius: var(--radius-pill);
+}
+.bowl-prize-card.revealed {
+  background: linear-gradient(180deg, #FFFFFF, #FFF7E6);
+  box-shadow: 0 4px 0 rgba(212, 146, 36, 0.35), 0 6px 12px rgba(59, 34, 20, 0.12);
+  animation: cardFlipIn 0.28s ease-out;
+}
+.bowl-prize-card.revealed.rarity-royal {
+  background: linear-gradient(180deg, #FFFDF0, #FFE8A3);
+  border-color: #FFD147;
+}
+.bowl-prize-card.revealed.rarity-rare {
+  background: linear-gradient(180deg, #FFFFFF, #DFF8FC);
+  border-color: #79DCE3;
+}
+@keyframes cardFlipIn {
+  0% { transform: scale(0.84) rotateY(70deg); opacity: 0.4; }
+  100% { transform: scale(1) rotateY(0); opacity: 1; }
+}
+.bowl-reward-art {
+  width: 58px;
+  height: 58px;
+}
+.bowl-reward-art svg {
+  width: 100%;
+  height: 100%;
+}
+.bowl-reward-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--ink-main);
+  line-height: 1.2;
+}
+.bowl-reward-sub {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  line-height: 1.2;
+}
+
+/* XP Level-Up Wearable Prize Modal */
+.levelup-bones-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto 12px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #FFFDF0, #FFE699);
+  border: 2px solid #FFD147;
+  font-size: 13px;
+  font-weight: 900;
+  color: #5C3106;
+  width: fit-content;
+}
+.levelup-prize-showcase {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #FFFFFF, #ECFBFC);
+  border: 2.5px solid #9AE6EA;
+  text-align: center;
+}
+.levelup-prize-swatch {
+  width: 96px;
+  height: 96px;
+}
+.levelup-prize-swatch svg {
+  width: 100%;
+  height: 100%;
+}
+.levelup-prize-name {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink-main);
+}
+.levelup-prize-sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--turq-deep);
+}
+
+/* Home 3-Button Care Row (Treat, Snacks, Toys) */
+.care-actions.care-actions-3 {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.care-actions.care-actions-3 .btn-cozy {
+  padding: 8px 6px;
+  font-size: 11.5px;
+  gap: 4px;
+}
+.btn-toys {
+  background: linear-gradient(180deg, #4FDDE0, var(--turq-main) 55%, var(--turq-dark));
+  color: #FFFFFF;
+  border: 2px solid #D8FCFD;
+  box-shadow: 0 3px 0 var(--turq-deep);
+}
+
+/* Dual Locker Farrah | Lily (3D) Character Switcher */
+.locker-char-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.char-pill {
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  background: #FFFFFF;
+  border: 2px solid var(--border-turq);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--turq-deep);
+}
+.char-pill.active {
+  background: linear-gradient(180deg, var(--coral-light), var(--coral-main));
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+  box-shadow: 0 2px 0 #A82E1C;
+}
+.rarity-pill.rarity-xp {
+  background: linear-gradient(180deg, #A98BFF, #6E49D9);
+  color: #FFFFFF;
+}
+
+/* 3D Animated Full-Body Lily Standing Next to Farrah + Full-Body Styling Window */
+.home-stage {
+  transition: height 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-stage.lily-fullbody-focus {
+  height: 292px;
+}
+.home-lily-companion {
+  position: absolute;
+  right: 14px;
+  bottom: 8px;
+  height: 86%;
+  aspect-ratio: 2 / 3;
+  z-index: 3;
+  pointer-events: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), right 0.35s ease, height 0.35s ease;
+}
+.home-stage.farrah-focus .home-camera {
+  transform: scale(1.12) translate(-5%, -2%);
+}
+.home-stage.farrah-focus .home-lily-companion {
+  right: 6px;
+  height: 84%;
+}
+.home-stage.lily-fullbody-focus .home-camera {
+  transform: none;
+}
+.home-stage.lily-fullbody-focus .home-overlay-svg {
+  transform: translateX(-22%) scale(0.92);
+  transform-origin: center bottom;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.home-stage.lily-fullbody-focus .home-lily-companion {
+  right: 50%;
+  transform: translateX(58%);
+  height: 98%;
+  bottom: 2px;
+}
+.lily-ground-shadow {
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 56%;
+  height: 8%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(36, 22, 10, 0.34) 0%, rgba(36, 22, 10, 0) 74%);
+}
+.lily-figure-box {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  margin: 0 auto;
+}
+.lily-stage-img,
+.lily-stage-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.lily-stage-img {
+  object-fit: fill;
+}
+.lily-stage-overlay svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Story dialogue portrait crop onto Lily's 3D animated smiling face */
+.portrait-img.lily-face-crop {
+  object-fit: cover;
+  object-position: 50% 13%;
+  transform: scale(2.45);
+  transform-origin: 50% 18%;
+}
+
+/* Full-Body Lily in Story Dress-Up & Dog Show Duo Previews */
+.duo-preview-slot.duo-lily.fullbody {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 4px 0 2px;
+  aspect-ratio: 3 / 4;
+}
+.duo-preview-card.story-fullbody-duo .duo-preview-slot {
+  aspect-ratio: 3 / 4;
+  max-height: 162px;
+}
+.duo-preview-card.story-fullbody-duo .duo-preview-slot.duo-farrah svg {
+  width: 170%;
+  height: 170%;
+  transform: translate(-20%, -18%);
+}
+.story-dressup-subtabs {
+  margin: 4px 0 6px;
+}
+.story-rack-grid.story-rack-scroll {
+  max-height: 184px;
+  overflow-y: auto;
+  padding-right: 2px;
+  margin-bottom: 8px;
+}
+.story-rack-card {
+  position: relative;
+}
+.story-rack-card.scene-fit {
+  border-color: #FFD147;
+  background: linear-gradient(180deg, #FFFDF2, #FFF6D6);
+}
+.scene-fit-pill {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 1px 5px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #FFE675, #E89D14);
+  color: #4A2404;
+  font-size: 8.5px;
+  font-weight: 900;
+  border: 1px solid #FFFFFF;
+}
+
+/* Story Sub-Tabs (Chapters | Dog Show) */
+.story-subtabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 0 12px 10px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #D9F7F8, #C2EEF0);
+  border: 2px solid #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Story Contextual Dress-Up & Duo Preview */
+.story-dressup-brief {
+  background: linear-gradient(180deg, #FFFDF5, #FFF1D6);
+  border: 2px solid #FFE2A8;
+  border-radius: 14px;
+  padding: 9px 11px;
+  margin-bottom: 10px;
+}
+.story-dressup-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: var(--coral-dark);
+}
+.story-dressup-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+.duo-preview-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.duo-preview-slot {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2.5px solid #FFFFFF;
+  background: radial-gradient(circle at 50% 40%, #FFFDF8 0%, #D9F4F7 100%);
+  box-shadow: var(--shadow-sm);
+}
+.duo-preview-slot.duo-farrah svg {
+  width: 155%;
+  height: 155%;
+  transform: translate(-18%, -20%);
+  display: block;
+}
+.duo-preview-card.compact .duo-preview-slot {
+  max-height: 156px;
+  margin: 0 auto;
+  width: 100%;
+}
+.duo-name-badge {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(45, 34, 28, 0.78);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.duo-name-badge.ready {
+  background: linear-gradient(180deg, #42DC78, #1EA44F);
+}
+.story-rack-section {
+  margin-bottom: 10px;
+}
+.story-rack-heading {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--turq-deep);
+  margin-bottom: 6px;
+}
+.story-rack-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.story-rack-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 5px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 2px solid #E5F4F5;
+  text-align: center;
+}
+.story-rack-card.equipped {
+  border-color: var(--emerald-main);
+  background: #EDFFF3;
+}
+.story-rack-swatch {
+  width: 52px;
+  height: 52px;
+}
+.story-rack-swatch svg {
+  width: 100%;
+  height: 100%;
+}
+.story-rack-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink-main);
+  line-height: 1.15;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+}
+.story-rack-card .catalog-btn {
+  padding: 4px 6px;
+  font-size: 10.5px;
+  width: 100%;
+}
+
+/* Dog Show Judging Panel Mode */
+.dogshow-panel {
+  padding: 0 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.dogshow-intro-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #FFFDF5, #FFF0CC);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+.dogshow-intro-title {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink-main);
+}
+.dogshow-intro-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+.dogshow-event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.dogshow-event-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #FFFFFF, #FFF9EE);
+  border: 2.5px solid #FFFFFF;
+  border-left: 6px solid var(--show-accent, var(--turq-main));
+  box-shadow: var(--shadow-sm);
+}
+.dogshow-event-info {
+  flex: 1;
+  min-width: 0;
+}
+.dogshow-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.dogshow-tag-pill {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: #E2F8F9;
+  color: var(--turq-deep);
+  font-size: 10px;
+  font-weight: 900;
+}
+.dogshow-ribbon-pill {
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 900;
+  color: #FFFFFF;
+}
+.dogshow-ribbon-pill.ribbon-bronze { background: #C27438; }
+.dogshow-ribbon-pill.ribbon-silver { background: #7D8FA3; }
+.dogshow-ribbon-pill.ribbon-gold { background: #E3A018; }
+.dogshow-ribbon-pill.ribbon-best { background: linear-gradient(90deg, #E6466F, #9B6CF6); }
+.dogshow-event-name {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink-main);
+}
+.dogshow-event-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.dogshow-event-meta {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--turq-deep);
+  margin-top: 3px;
+}
+.dogshow-stage-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dogshow-stage-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink-main);
+}
+.dogshow-stage-tags {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--coral-dark);
+}
+.dogshow-locker-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.dogshow-item-chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 5px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 2px solid #DCF3F4;
+  text-align: center;
+}
+.dogshow-item-chip.theme-match {
+  border-color: #FFD147;
+  background: linear-gradient(180deg, #FFFDF2, #FFF5D1);
+}
+.dogshow-item-chip.equipped {
+  border-color: var(--emerald-main);
+  background: #E9FFF1;
+  box-shadow: 0 2px 0 #1A8F44;
+}
+.match-star-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+}
+.match-star-badge svg {
+  width: 100%;
+  height: 100%;
+}
+.dogshow-item-swatch {
+  width: 48px;
+  height: 48px;
+}
+.dogshow-item-swatch svg {
+  width: 100%;
+  height: 100%;
+}
+.dogshow-item-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--ink-main);
+  line-height: 1.15;
+}
+.dogshow-tip {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--turq-deep);
+  background: #E3F9FA;
+  border-radius: 12px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.runway-go-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+/* 3-Dog Judging Panel Results */
+.judgement-hero-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 14px;
+  border-radius: 20px;
+  color: #FFFFFF;
+  text-align: center;
+  border: 3px solid #FFFFFF;
+  box-shadow: var(--shadow-md);
+}
+.judgement-hero-banner.ribbon-bronze { background: linear-gradient(135deg, #D98B48, #9E5620); }
+.judgement-hero-banner.ribbon-silver { background: linear-gradient(135deg, #8DA3BA, #586C82); }
+.judgement-hero-banner.ribbon-gold { background: linear-gradient(135deg, #FFCA3A, #D9860B); color: #4A2404; }
+.judgement-hero-banner.ribbon-best { background: linear-gradient(135deg, #FF6752, #E6466F 55%, #8C5CE6); }
+.judgement-ribbon-icon {
+  width: 52px;
+  height: 52px;
+}
+.judgement-ribbon-icon svg {
+  width: 100%;
+  height: 100%;
+}
+.judgement-ribbon-title {
+  font-size: 20px;
+  font-weight: 900;
+}
+.judgement-total-score {
+  font-size: 14px;
+  font-weight: 900;
+  opacity: 0.95;
+}
+.judgement-reward-line {
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  margin-top: 4px;
+}
+.judge-panel-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.judge-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 16px;
+  background: #FFFFFF;
+  border: 2px solid #E2F5F6;
+  box-shadow: var(--shadow-sm);
+  animation: judgePop 0.34s ease-out both;
+}
+@keyframes judgePop {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.judge-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #FFE09E;
+  flex-shrink: 0;
+}
+.judge-avatar img,
+.judge-avatar svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.judge-copy {
+  flex: 1;
+  min-width: 0;
+}
+.judge-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--turq-deep);
+}
+.judge-quip {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-main);
+  margin-top: 2px;
+}
+.judge-paddle {
+  width: 42px;
+  height: 46px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 900;
+  border: 2.5px solid #FFFFFF;
+  flex-shrink: 0;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22);
+}
+.judge-paddle.high { background: linear-gradient(180deg, #4FE07E, #1DA84F); color: #FFFFFF; }
+.judge-paddle.mid { background: linear-gradient(180deg, #FFE066, #E89D14); color: #4A2404; }
+.judge-paddle.low { background: linear-gradient(180deg, #FF8E7A, #E04B36); color: #FFFFFF; }
+.judgement-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.judgement-actions .story-next-btn {
+  flex: 1;
+}
+
+@media (max-width: 390px) {
+  .order-reqs.reqs-3 .req-chip {
+    width: 23px;
+    height: 23px;
+  }
+  .care-actions.care-actions-3 .btn-cozy {
+    font-size: 10.5px;
+    padding: 7px 4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

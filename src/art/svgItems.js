@@ -61,6 +61,37 @@ export function getChestSvg(deluxe = false) {
   );
 }
 
+/** Physical Lucky Dog Bowl Prize Tile (spawns on first-time item discoveries!) */
+export function getLuckyBowlSvg(tier = 2) {
+  const isRoyal = tier >= 4;
+  return cachedSvg(`lucky_bowl:v1:${isRoyal ? 'royal' : 'gold'}`, () =>
+    wrapSvg96(`
+      ${itemShadow(48, 84, 34, 7)}
+      <!-- Radiant Mystery Aura Behind Bowl -->
+      <ellipse cx="48" cy="40" rx="30" ry="18" fill="${isRoyal ? '#FFE27A' : '#A6F4F6'}" opacity="0.52"/>
+      <!-- Peeking Foil Mystery Cards & Golden Sparkle Loot -->
+      <rect x="24" y="18" width="22" height="30" rx="5" transform="rotate(-16 35 33)" fill="url(#fm-pal-berry)" ${S_MED}/>
+      <rect x="50" y="17" width="22" height="30" rx="5" transform="rotate(15 61 32)" fill="url(#fm-pal-turquoise)" ${S_MED}/>
+      <rect x="37" y="12" width="22" height="32" rx="5" fill="url(#fm-pal-gold)" ${S}/>
+      <circle cx="48" cy="25" r="5" fill="#FFFDF5" ${S_FINE}/>
+      <!-- Sculpted Gleaming Dog Bowl Rim -->
+      <ellipse cx="48" cy="47" rx="35" ry="11.5" fill="url(#fm-pal-gold)" ${S}/>
+      <ellipse cx="48" cy="47" rx="28" ry="7.5" fill="#7D4316"/>
+      <!-- Tapered Glossy Enamel Dog Bowl Body -->
+      <path d="M13 48 C13 48 18 79 25 82 C34 86 62 86 71 82 C78 79 83 48 83 48 Q48 59 13 48 Z" fill="${isRoyal ? 'url(#fm-pal-berry)' : 'url(#fm-pal-turquoise)'}" ${S}/>
+      <!-- Metallic Gold Base Band -->
+      <path d="M21 76 Q48 84 75 76 L72 82 Q48 87 24 82 Z" fill="url(#fm-pal-gold)" ${S_FINE}/>
+      <!-- Glossy Curved Enamel Specular Highlight -->
+      <path d="M20 57 Q25 69 30 74" stroke="rgba(255,255,255,0.55)" stroke-width="3.6"/>
+      <!-- Front Golden Paw Medallion -->
+      <circle cx="48" cy="67" r="10.5" fill="url(#fm-pal-gold-rad)" ${S_MED}/>
+      <circle cx="48" cy="70" r="3.5" fill="${INK}"/>
+      <circle cx="43.5" cy="65.2" r="1.8" fill="${INK}"/><circle cx="48" cy="63.8" r="1.8" fill="${INK}"/><circle cx="52.5" cy="65.2" r="1.8" fill="${INK}"/>
+      ${sparkle(15, 22, 7.5, '#FFF5B0')}${sparkle(81, 20, 8, '#FFF5B0')}
+    `)
+  );
+}
+
 /** Locked Gift Box / Fluffy Coastal Cloud tile overlay (96×96) */
 export function getLockedTileSvg(lockType = 'box', hasProducerInside = false) {
   return cachedSvg(`locked:v3:${lockType}:${hasProducerInside}`, () => {
@@ -345,19 +376,26 @@ export function getItemSvg(chain, tier) {
           ${glossDot(57, 55, 4.8, 2.2, -25)}
         `);
 
-      case 'snack_2': // Biscuit — crisp oven-baked honey-oat bone biscuit with golden glaze
+      case 'snack_2': // Paw Biscuit — unmistakable ROUND scalloped oven-baked oat cookie stamped with a toasted paw!
         return wrapSvg96(`
-          ${itemShadow(48, 83, 30, 6.2)}
-          <g transform="rotate(-14 48 49)">
-            <path d="M26 37 C14 31 11 43 20 49 C11 55 14 67 26 61 L70 61 C82 67 85 55 76 49 C85 43 82 31 70 37 Z" fill="#9E5E1E" transform="translate(0, 3)"/>
-            <path d="M26 36 C14 30 11 42 20 48 C11 54 14 66 26 60 L70 60 C82 66 85 54 76 48 C85 42 82 30 70 36 Z" fill="url(#fm-pal-biscuit)" ${S}/>
-            <path d="M30 41 L66 41" stroke="#FFF8DF" stroke-width="4"/>
-            <circle cx="36" cy="50" r="2.4" fill="#9E5E1E"/>
-            <circle cx="48" cy="52" r="2.4" fill="#9E5E1E"/>
-            <circle cx="60" cy="50" r="2.4" fill="#9E5E1E"/>
-            <circle cx="42" cy="46" r="1.6" fill="#B56E22"/>
-            <circle cx="54" cy="46" r="1.6" fill="#B56E22"/>
-          </g>
+          ${itemShadow(48, 84, 30, 6.5)}
+          <!-- Warm Toasted Scalloped Round Cookie Silhouette -->
+          <circle cx="48" cy="52" r="31" fill="#A65E1E"/>
+          <circle cx="48" cy="49" r="30.5" fill="url(#fm-pal-biscuit)" ${S}/>
+          <!-- Crisp Dotted Cookie Crust Edge -->
+          <circle cx="48" cy="49" r="25" stroke="#D98E34" stroke-width="2.4" stroke-dasharray="5 4"/>
+          <!-- Baked Golden-Cocoa Paw Stamp in Center -->
+          <ellipse cx="48" cy="56" rx="10.5" ry="8.5" fill="#9E561C" ${S_FINE}/>
+          <circle cx="35" cy="43" r="4.6" fill="#9E561C" ${S_FINE}/>
+          <circle cx="44" cy="36" r="4.6" fill="#9E561C" ${S_FINE}/>
+          <circle cx="55" cy="36" r="4.6" fill="#9E561C" ${S_FINE}/>
+          <circle cx="62" cy="44" r="4.5" fill="#9E561C" ${S_FINE}/>
+          <!-- Toasted Oat Crumbs & Bakery Sugar Glaze Highlight -->
+          <circle cx="30" cy="58" r="2.1" fill="#C4782B"/>
+          <circle cx="66" cy="58" r="2.1" fill="#C4782B"/>
+          <circle cx="48" cy="70" r="1.9" fill="#C4782B"/>
+          <path d="M27 33 Q37 22 52 22" stroke="rgba(255,252,232,0.82)" stroke-width="3.6"/>
+          ${glossDot(32, 31, 4.5, 2.2, -30)}
         `);
 
       case 'snack_3': // Peanut Butter Bone — thick dripping glossy peanut-butter glazed chew bone

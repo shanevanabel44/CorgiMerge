@@ -195,6 +195,48 @@ export function getUiIconSvg(name) {
           <path d="M39 11 C24 12 14 25 17 40 C20 53 35 58 48 51 C36 50 28 40 30 27 C31 20 35 15 39 11 Z" fill="url(#fm-pal-gold)" ${S}/>
           ${sparkle(47, 20, 6)}${sparkle(53, 34, 4.5)}
         `);
+      case 'bowl':
+        return wrapSvg(`
+          <ellipse cx="32" cy="27" rx="22" ry="7" fill="url(#fm-pal-gold)" ${S}/>
+          <path d="M10 27 L16 51 C20 55 44 55 48 51 L54 27 Q32 35 10 27 Z" fill="url(#fm-pal-turquoise)" ${S}/>
+          <circle cx="32" cy="41" r="6" fill="url(#fm-pal-gold)" ${S_THIN}/>
+          ${sparkle(49, 14, 5.5)}
+        `);
+      case 'trophy':
+        return wrapSvg(`
+          <path d="M18 12 L46 12 L43 32 C41 40 23 40 21 32 Z" fill="url(#fm-pal-gold)" ${S}/>
+          <path d="M18 16 C8 16 8 29 20 29 M46 16 C56 16 56 29 44 29" stroke="url(#fm-pal-gold)" stroke-width="4.5"/>
+          <rect x="28" y="37" width="8" height="9" fill="url(#fm-pal-gold)" ${S_MED}/>
+          <rect x="19" y="45" width="26" height="9" rx="3" fill="url(#fm-pal-coral)" ${S}/>
+          ${sparkle(48, 12, 5.5)}
+        `);
+      case 'ribbon':
+        return wrapSvg(`
+          <polygon points="22,36 16,58 28,50 32,58 32,36" fill="url(#fm-pal-coral)" ${S_MED}/>
+          <polygon points="42,36 48,58 36,50 32,58 32,36" fill="url(#fm-pal-coral)" ${S_MED}/>
+          <circle cx="32" cy="26" r="16" fill="url(#fm-pal-gold)" ${S}/>
+          <circle cx="32" cy="26" r="9.5" fill="url(#fm-pal-turquoise)" ${S_THIN}/>
+          <circle cx="32" cy="26" r="4" fill="#FFFDF5"/>
+        `);
+      case 'toyBasket':
+        return wrapSvg(`
+          <circle cx="24" cy="22" r="9" fill="url(#fm-pal-lime)" ${S_MED}/>
+          <circle cx="42" cy="21" r="8.5" fill="url(#fm-pal-gold)" ${S_MED}/>
+          <path d="M10 30 L54 30 L48 54 L16 54 Z" fill="url(#fm-pal-wood)" ${S}/>
+          <rect x="8" y="26" width="48" height="8" rx="4" fill="url(#fm-pal-coral)" ${S_MED}/>
+        `);
+      case 'flame':
+        return wrapSvg(`
+          <path d="M32 6 C48 22 52 38 44 50 C40 55 24 55 20 50 C12 38 16 22 32 6 Z" fill="url(#fm-pal-coral)" ${S}/>
+          <path d="M32 24 C40 34 40 46 32 49 C24 46 24 34 32 24 Z" fill="url(#fm-pal-gold)"/>
+        `);
+      case 'gift':
+        return wrapSvg(`
+          <rect x="12" y="26" width="40" height="29" rx="6" fill="url(#fm-pal-berry)" ${S}/>
+          <rect x="9" y="20" width="46" height="10" rx="4" fill="url(#fm-pal-coral)" ${S}/>
+          <rect x="28" y="20" width="8" height="35" fill="url(#fm-pal-gold)" ${S_THIN}/>
+          <path d="M22 20 C18 10 30 11 32 20 C34 11 46 10 42 20 Z" fill="url(#fm-pal-gold)" ${S_MED}/>
+        `);
       default:
         return wrapSvg(`<circle cx="32" cy="32" r="20" fill="url(#fm-pal-gold)" ${S}/>`);
     }
@@ -457,6 +499,13 @@ export function getCatalogSwatchSvg(itemId) {
           <path d="M46 49 Q48 44 50 49" stroke="url(#fm-pal-gold)" stroke-width="5"/>
           <path d="M19 42 L29 36 M57 42 L67 36" stroke="rgba(255,255,255,0.85)" stroke-width="3.5"/>
         `);
+      case 'eye_coastal':
+        return wrapSvg96(`
+          <rect x="8" y="34" width="35" height="26" rx="8" fill="#1C3F4D" stroke="url(#fm-pal-turquoise)" stroke-width="5.5"/>
+          <rect x="53" y="34" width="35" height="26" rx="8" fill="#1C3F4D" stroke="url(#fm-pal-turquoise)" stroke-width="5.5"/>
+          <line x1="43" y1="43" x2="53" y2="43" stroke="url(#fm-pal-turquoise)" stroke-width="5"/>
+          <path d="M15 52 L29 41 M60 52 L74 41" stroke="rgba(190,252,255,0.8)" stroke-width="3.2"/>
+        `);
       case 'eye_hearts':
         return wrapSvg96(`
           <path d="M29 69 C12 57 9 41 20 36 C25.5 34 29 39 29 42 C29 39 32.5 34 38 36 C49 41 46 57 29 69 Z" fill="url(#fm-pal-berry)" ${B}/>
@@ -672,6 +721,288 @@ export function getCatalogSwatchSvg(itemId) {
           <path d="M48 35 C59 47 59 64 48 66 C37 64 37 47 48 35 Z" fill="url(#fm-pal-gold)"/>
           ${sparkle(75, 24, 6)}
         `);
+
+      // ==================== NEW FARRAH XP/STORY WEARABLES (96×96) ====================
+      case 'hat_explorer':
+        return wrapSvg96(`
+          <ellipse cx="48" cy="78" rx="38" ry="8" fill="rgba(46,24,12,0.18)"/>
+          <ellipse cx="48" cy="63" rx="40" ry="13" fill="url(#fm-pal-wood)" ${B}/>
+          <path d="M22 61 C23 26 73 26 74 61 Z" fill="url(#fm-pal-biscuit)" ${B}/>
+          <path d="M23 52 Q48 60 73 52 L73 59 Q48 67 23 59 Z" fill="url(#fm-pal-sage)" ${BM}/>
+          <circle cx="48" cy="54" r="7.5" fill="url(#fm-pal-gold)" ${BM}/>
+          ${sparkle(78, 22, 6)}
+        `);
+      case 'neck_ribbon_gold':
+        return wrapSvg96(`
+          <ellipse cx="48" cy="80" rx="30" ry="6" fill="rgba(46,24,12,0.16)"/>
+          <path d="M38 52 L24 78 M58 52 L72 78" stroke="url(#fm-pal-gold)" stroke-width="11"/>
+          <path d="M12 30 C6 42 12 62 42 48 L54 48 C84 62 90 42 84 30 C72 20 56 34 48 40 C40 34 24 20 12 30 Z" fill="url(#fm-pal-gold)" ${B}/>
+          <circle cx="48" cy="44" r="10" fill="url(#fm-pal-turquoise)" ${B}/>
+          ${sparkle(78, 20, 6)}
+        `);
+      case 'outfit_tuxedo':
+        return wrapSvg96(`
+          <ellipse cx="48" cy="84" rx="30" ry="6" fill="rgba(46,24,12,0.18)"/>
+          <path d="M20 22 L76 22 L82 78 L14 78 Z" fill="url(#fm-pal-velvet-night)" ${B}/>
+          <polygon points="36,22 48,58 60,22" fill="#FFFFFF" ${BM}/>
+          <path d="M29 22 L44 58 M67 22 L52 58" stroke="url(#fm-pal-gold)" stroke-width="4.5"/>
+          <circle cx="48" cy="40" r="3.5" fill="url(#fm-pal-gold)"/>
+          <circle cx="48" cy="52" r="3.5" fill="url(#fm-pal-gold)"/>
+          ${sparkle(76, 18, 6)}
+        `);
+      case 'outfit_gala_cape':
+        return wrapSvg96(`
+          <ellipse cx="48" cy="84" rx="34" ry="6.5" fill="rgba(46,24,12,0.18)"/>
+          <path d="M28 24 L68 24 L84 78 Q48 86 12 78 Z" fill="url(#fm-pal-lavender)" ${B}/>
+          <path d="M16 72 Q48 80 80 72" stroke="url(#fm-pal-gold)" stroke-width="4.5"/>
+          <circle cx="48" cy="28" r="8" fill="url(#fm-pal-gold)" ${BM}/>
+          ${sparkle(34, 52, 6, '#FFF8D0')}${sparkle(64, 56, 5.5, '#FFF8D0')}
+        `);
+
+      // ==================== LILY 3D LOCKER SWATCHES (96×96, 6 Full-Body Categories!) ====================
+      case 'lily_top_none':
+        return wrapSvg96(`
+          <path d="M28 18 L38 18 Q48 34 58 18 L68 18 L72 78 L24 78 Z" fill="url(#fm-pal-cream)" ${B}/>
+          <path d="M32 34 L64 34" stroke="rgba(180,150,120,0.35)" stroke-width="2"/>
+        `);
+      case 'lily_top_cafe':
+        return wrapSvg96(`
+          <path d="M26 20 L38 20 Q48 34 58 20 L70 20 L74 78 L22 78 Z" fill="#FFFDF8" ${B}/>
+          <path d="M26 36 L70 36 M25 48 L71 48 M24 60 L72 60 M23 71 L73 71" stroke="#1E446B" stroke-width="5"/>
+        `);
+      case 'lily_top_blouse':
+        return wrapSvg96(`
+          <path d="M18 32 L34 18 L48 36 L62 18 L78 32 L72 52 L66 49 L68 78 L28 78 L30 49 L24 52 Z" fill="url(#fm-pal-coral)" ${B}/>
+          <path d="M34 18 L58 68" stroke="rgba(255,255,255,0.45)" stroke-width="2.6"/>
+          <circle cx="58" cy="64" r="4.5" fill="url(#fm-pal-gold)" ${BF}/>
+        `);
+      case 'lily_top_floral':
+        return wrapSvg96(`
+          <path d="M30 16 L40 16 Q48 30 56 16 L66 16 L78 82 L18 82 Z" fill="url(#fm-pal-coral)" ${B}/>
+          <rect x="28" y="46" width="40" height="7" rx="3" fill="url(#fm-pal-cream)" ${BF}/>
+          <circle cx="38" cy="64" r="5" fill="#FFFDF8"/><circle cx="38" cy="64" r="2" fill="url(#fm-pal-gold)"/>
+          <circle cx="58" cy="68" r="5" fill="#FFFDF8"/><circle cx="58" cy="68" r="2" fill="url(#fm-pal-gold)"/>
+          <circle cx="48" cy="34" r="4.5" fill="#FFFDF8"/><circle cx="48" cy="34" r="2" fill="url(#fm-pal-gold)"/>
+        `);
+      case 'lily_top_sweater':
+        return wrapSvg96(`
+          <path d="M16 32 L32 18 L64 18 L80 32 L74 52 L66 48 L66 78 L30 78 L30 48 L22 52 Z" fill="url(#fm-pal-berry)" ${B}/>
+          <path d="M38 19 Q48 29 58 19" stroke="#FFF2F6" stroke-width="3"/>
+          <path d="M40 34 L40 72 M48 32 L48 72 M56 34 L56 72" stroke="rgba(255,220,232,0.4)" stroke-width="2.6" stroke-dasharray="5 4"/>
+        `);
+      case 'lily_top_riviera':
+        return wrapSvg96(`
+          <path d="M30 16 L39 16 L48 36 L57 16 L66 16 L78 82 L18 82 Z" fill="url(#fm-pal-turquoise)" ${B}/>
+          <rect x="26" y="46" width="44" height="8" rx="3" fill="url(#fm-pal-gold)" ${BM}/>
+          <circle cx="48" cy="50" r="4.5" fill="#FFF8D0" ${BF}/>
+          ${sparkle(76, 22, 6)}
+        `);
+      case 'lily_top_gala':
+        return wrapSvg96(`
+          <path d="M30 16 L39 16 Q48 34 57 16 L66 16 L80 84 L16 84 Z" fill="url(#fm-pal-velvet-night)" ${B}/>
+          <rect x="26" y="46" width="44" height="7" rx="3" fill="url(#fm-pal-gold)" ${BM}/>
+          ${sparkle(48, 66, 8, '#FFF5B0')}${sparkle(34, 34, 5, '#FFF5B0')}${sparkle(66, 22, 6, '#C8FCFD')}
+        `);
+
+      // LILY BOTTOMS
+      case 'lily_bot_none':
+        return wrapSvg96(`
+          <path d="M24 26 L72 26 L78 66 L52 66 L48 50 L44 66 L18 66 Z" fill="url(#fm-pal-cream)" ${B}/>
+          <line x1="25" y1="35" x2="71" y2="35" stroke="#D9BFA0" stroke-width="2.4"/>
+        `);
+      case 'lily_bot_jeans':
+        return wrapSvg96(`
+          <path d="M26 16 L70 16 L74 84 L54 84 L48 44 L42 84 L22 84 Z" fill="url(#fm-pal-blue)" ${B}/>
+          <line x1="27" y1="26" x2="69" y2="26" stroke="#FFE68F" stroke-width="2.2" stroke-dasharray="4 3"/>
+          <circle cx="48" cy="21" r="3" fill="url(#fm-pal-gold)"/>
+        `);
+      case 'lily_bot_trail':
+        return wrapSvg96(`
+          <path d="M22 24 L74 24 L80 68 L52 68 L48 50 L44 68 L16 68 Z" fill="url(#fm-pal-biscuit)" ${B}/>
+          <rect x="23" y="24" width="50" height="9" fill="url(#fm-pal-wood)" ${BF}/>
+          <rect x="43" y="23" width="10" height="11" rx="2" fill="url(#fm-pal-gold)" ${BF}/>
+        `);
+      case 'lily_bot_skirt':
+        return wrapSvg96(`
+          <path d="M28 20 L68 20 L82 80 Q48 86 14 80 Z" fill="url(#fm-pal-cream)" ${B}/>
+          <path d="M36 26 L30 78 M48 26 L48 81 M60 26 L66 78" stroke="#D8C2A6" stroke-width="2.6"/>
+        `);
+      case 'lily_bot_trousers':
+        return wrapSvg96(`
+          <path d="M26 16 L70 16 L75 84 L53 84 L48 44 L43 84 L21 84 Z" fill="#1F3B5C" ${B}/>
+          <rect x="26" y="16" width="44" height="9" fill="url(#fm-pal-gold)" ${BF}/>
+        `);
+      case 'lily_bot_polka':
+        return wrapSvg96(`
+          <path d="M28 20 L68 20 L82 78 Q48 85 14 78 Z" fill="url(#fm-pal-coral)" ${B}/>
+          <circle cx="36" cy="44" r="4.5" fill="#FFFDF8"/><circle cx="58" cy="40" r="4.5" fill="#FFFDF8"/>
+          <circle cx="48" cy="60" r="4.5" fill="#FFFDF8"/><circle cx="66" cy="66" r="4" fill="#FFFDF8"/>
+          <circle cx="30" cy="66" r="4" fill="#FFFDF8"/>
+        `);
+      case 'lily_outer_none':
+        return wrapSvg96(`
+          <circle cx="48" cy="48" r="28" fill="url(#fm-pal-sky)" ${BM}/>
+          ${sparkle(48, 48, 12, '#FFF8D0')}
+        `);
+      case 'lily_outer_denim':
+        return wrapSvg96(`
+          <path d="M16 30 L32 18 L64 18 L80 30 L74 56 L66 52 L66 76 L30 76 L30 52 L22 56 Z" fill="url(#fm-pal-blue)" ${B}/>
+          <line x1="48" y1="26" x2="48" y2="76" stroke="#FFE68F" stroke-width="2.4" stroke-dasharray="4 3"/>
+          <circle cx="42" cy="42" r="3" fill="url(#fm-pal-gold)"/><circle cx="42" cy="56" r="3" fill="url(#fm-pal-gold)"/>
+        `);
+      case 'lily_outer_rain':
+        return wrapSvg96(`
+          <path d="M16 28 L32 16 L64 16 L80 28 L74 56 L68 52 L70 82 L26 82 L28 52 L22 56 Z" fill="url(#fm-pal-gold)" ${B}/>
+          <line x1="48" y1="24" x2="48" y2="82" ${BM}/>
+          <circle cx="42" cy="42" r="3.4" fill="#633516"/><circle cx="54" cy="42" r="3.4" fill="#633516"/>
+          <circle cx="42" cy="58" r="3.4" fill="#633516"/><circle cx="54" cy="58" r="3.4" fill="#633516"/>
+        `);
+      case 'lily_outer_cardigan':
+        return wrapSvg96(`
+          <path d="M16 30 L32 18 L64 18 L80 30 L74 56 L66 52 L66 80 L30 80 L30 52 L22 56 Z" fill="url(#fm-pal-cream)" ${B}/>
+          <path d="M38 18 L48 44 L58 18" stroke="#D9BFA0" stroke-width="3"/>
+          <circle cx="48" cy="54" r="3.6" fill="url(#fm-pal-wood)" ${BF}/>
+          <circle cx="48" cy="68" r="3.6" fill="url(#fm-pal-wood)" ${BF}/>
+        `);
+      case 'lily_outer_flannel':
+        return wrapSvg96(`
+          <path d="M16 30 L32 18 L64 18 L80 30 L74 56 L66 52 L66 80 L30 80 L30 52 L22 56 Z" fill="url(#fm-pal-coral)" ${B}/>
+          <path d="M30 42 L66 42 M30 58 L66 58 M40 22 L40 78 M56 22 L56 78" stroke="#462216" stroke-width="3" opacity="0.45"/>
+          <rect x="33" y="45" width="12" height="12" rx="2" fill="#D94530" ${BF}/>
+        `);
+      case 'lily_outer_blazer':
+        return wrapSvg96(`
+          <path d="M16 28 L32 16 L64 16 L80 28 L74 56 L68 52 L68 82 L28 82 L28 52 L22 56 Z" fill="#FFFDF9" ${B}/>
+          <polygon points="34,17 48,48 62,17" fill="#F2E9DC" stroke="url(#fm-pal-gold)" stroke-width="2.4"/>
+          <circle cx="42" cy="58" r="3.8" fill="url(#fm-pal-gold)" ${BF}/><circle cx="54" cy="58" r="3.8" fill="url(#fm-pal-gold)" ${BF}/>
+          ${sparkle(76, 20, 6)}
+        `);
+      case 'lily_head_none':
+        return wrapSvg96(`
+          <path d="M24 68 C22 34 32 18 48 18 C64 18 74 34 72 68 C62 74 56 54 48 54 C40 54 34 74 24 68 Z" fill="url(#fm-pal-gold)" ${B}/>
+          ${sparkle(68, 24, 5)}
+        `);
+      case 'lily_head_pearls':
+        return wrapSvg96(`
+          <g transform="rotate(-14 48 48)">
+            <rect x="16" y="34" width="64" height="14" rx="7" fill="url(#fm-pal-gold)" ${BM}/>
+            <circle cx="28" cy="41" r="7.5" fill="url(#fm-pal-pearl)" stroke="#8FA1B8" stroke-width="1.6"/>
+            <circle cx="48" cy="41" r="8.5" fill="url(#fm-pal-pearl)" stroke="#8FA1B8" stroke-width="1.6"/>
+            <circle cx="68" cy="41" r="7.5" fill="url(#fm-pal-pearl)" stroke="#8FA1B8" stroke-width="1.6"/>
+            <rect x="24" y="56" width="54" height="12" rx="6" fill="url(#fm-pal-gold)" ${BM}/>
+            <circle cx="36" cy="62" r="6" fill="url(#fm-pal-pearl)" stroke="#8FA1B8" stroke-width="1.5"/>
+            <circle cx="52" cy="62" r="6.5" fill="url(#fm-pal-pearl)" stroke="#8FA1B8" stroke-width="1.5"/>
+            <circle cx="66" cy="62" r="6" fill="url(#fm-pal-pearl)" stroke="#8FA1B8" stroke-width="1.5"/>
+          </g>
+          ${sparkle(78, 22, 6)}
+        `);
+      case 'lily_head_beret':
+        return wrapSvg96(`
+          <ellipse cx="48" cy="76" rx="32" ry="7" fill="rgba(46,24,12,0.16)"/>
+          <g transform="rotate(-9 48 52)">
+            <path d="M12 56 C10 28 34 22 50 22 C74 22 86 35 84 56 C82 70 66 74 48 74 C28 74 14 70 12 56 Z" fill="url(#fm-pal-berry)" ${B}/>
+            <path d="M48 22 Q52 12 58 14" stroke="#8E1938" stroke-width="4.5"/>
+            ${glossDot(32, 34, 8, 3, -22)}
+          </g>
+        `);
+      case 'lily_head_sunhat':
+        return wrapSvg96(`
+          <ellipse cx="48" cy="62" rx="43" ry="15" fill="url(#fm-pal-biscuit)" ${B}/>
+          <path d="M24 60 C24 27 72 27 72 60 Z" fill="#FFE9AD" ${B}/>
+          <path d="M25 51 Q48 59 71 51 L71 59 Q48 67 25 59 Z" fill="url(#fm-pal-turquoise)" ${BM}/>
+          <path d="M62 52 C72 44 79 52 70 58 C79 63 72 70 63 61 Z" fill="url(#fm-pal-coral)" ${BM}/>
+        `);
+      case 'lily_head_floral':
+        return wrapSvg96(`
+          <path d="M16 66 Q48 16 80 66" stroke="#1E8C49" stroke-width="8" fill="none"/>
+          <circle cx="26" cy="48" r="10" fill="#FFFFFF" ${BM}/><circle cx="26" cy="48" r="4" fill="url(#fm-pal-gold)"/>
+          <circle cx="48" cy="34" r="11.5" fill="url(#fm-pal-coral)" ${BM}/><circle cx="48" cy="34" r="4.5" fill="#FFF8D0"/>
+          <circle cx="70" cy="48" r="10" fill="#FFFFFF" ${BM}/><circle cx="70" cy="48" r="4" fill="url(#fm-pal-turquoise)"/>
+        `);
+      case 'lily_head_tiara':
+        return wrapSvg96(`
+          <ellipse cx="48" cy="76" rx="34" ry="7" fill="rgba(46,24,12,0.16)"/>
+          <polygon points="14,66 22,34 36,48 48,20 60,48 74,34 82,66" fill="url(#fm-pal-gold)" ${B}/>
+          <circle cx="48" cy="18" r="5" fill="url(#fm-pal-pearl)" stroke="#8FA1B8" stroke-width="1.5"/>
+          <circle cx="48" cy="46" r="6" fill="url(#fm-pal-turquoise)" ${BM}/>
+          ${sparkle(78, 22, 7)}
+        `);
+      case 'lily_eye_none':
+        return wrapSvg96(`
+          <circle cx="48" cy="48" r="26" fill="url(#fm-pal-rose-soft)" ${BM}/>
+          ${sparkle(48, 48, 12, '#FFF8D0')}
+        `);
+      case 'lily_eye_tortoise':
+        return wrapSvg96(`
+          <rect x="10" y="34" width="32" height="24" rx="10" fill="rgba(255,248,236,0.4)" stroke="#8C4C1C" stroke-width="5"/>
+          <rect x="54" y="34" width="32" height="24" rx="10" fill="rgba(255,248,236,0.4)" stroke="#8C4C1C" stroke-width="5"/>
+          <path d="M42 44 Q48 40 54 44" stroke="#8C4C1C" stroke-width="4.5"/>
+        `);
+      case 'lily_eye_round':
+        return wrapSvg96(`
+          <circle cx="28" cy="48" r="17" fill="rgba(255,244,232,0.38)" stroke="url(#fm-pal-gold)" stroke-width="4.8"/>
+          <circle cx="68" cy="48" r="17" fill="rgba(255,244,232,0.38)" stroke="url(#fm-pal-gold)" stroke-width="4.8"/>
+          <path d="M45 46 Q48 42 51 46" stroke="url(#fm-pal-gold)" stroke-width="4"/>
+        `);
+      case 'lily_eye_hearts':
+        return wrapSvg96(`
+          <path d="M28 64 C11 53 9 37 19 32 C25 30 28 35 28 38 C28 35 31 30 37 32 C47 37 45 53 28 64 Z" fill="url(#fm-pal-berry)" ${B}/>
+          <path d="M68 64 C51 53 49 37 59 32 C65 30 68 35 68 38 C68 35 71 30 77 32 C87 37 85 53 68 64 Z" fill="url(#fm-pal-berry)" ${B}/>
+          <line x1="44" y1="44" x2="52" y2="44" stroke="url(#fm-pal-gold)" stroke-width="4"/>
+        `);
+      case 'lily_eye_aviator':
+        return wrapSvg96(`
+          <line x1="10" y1="34" x2="86" y2="34" stroke="url(#fm-pal-gold)" stroke-width="4"/>
+          <path d="M10 36 L44 36 C45 56 36 66 25 65 C13 64 9 50 10 36 Z" fill="url(#fm-pal-turquoise)" stroke="url(#fm-pal-gold)" stroke-width="4"/>
+          <path d="M86 36 L52 36 C51 56 60 66 71 65 C83 64 87 50 86 36 Z" fill="url(#fm-pal-turquoise)" stroke="url(#fm-pal-gold)" stroke-width="4"/>
+          <path d="M16 55 L36 40 M58 55 L78 40" stroke="rgba(255,255,255,0.75)" stroke-width="3.5"/>
+        `);
+      case 'lily_eye_cat':
+        return wrapSvg96(`
+          <path d="M8 34 L44 40 C43 58 34 64 23 62 C13 60 9 48 8 34 Z" fill="url(#fm-pal-velvet-night)" stroke="url(#fm-pal-gold)" stroke-width="4.5"/>
+          <path d="M88 34 L52 40 C53 58 62 64 73 62 C83 60 87 48 88 34 Z" fill="url(#fm-pal-velvet-night)" stroke="url(#fm-pal-gold)" stroke-width="4.5"/>
+          <line x1="44" y1="43" x2="52" y2="43" stroke="url(#fm-pal-gold)" stroke-width="4"/>
+          ${sparkle(80, 26, 6)}
+        `);
+
+      // LILY SHOES
+      case 'lily_shoe_none':
+        return wrapSvg96(`
+          <path d="M16 56 Q22 44 34 52 Q58 56 80 58 C84 68 78 74 64 74 L22 74 C14 74 12 65 16 56 Z" fill="url(#fm-pal-cream)" ${B}/>
+          <path d="M22 69 L76 69" stroke="#C4A685" stroke-width="3"/>
+        `);
+      case 'lily_shoe_sneakers':
+        return wrapSvg96(`
+          <path d="M16 44 L36 44 L52 54 L80 56 C84 64 82 72 74 72 L18 72 Z" fill="#FFFFFF" ${B}/>
+          <rect x="16" y="66" width="66" height="8" rx="4" fill="url(#fm-pal-turquoise)" ${BM}/>
+          <path d="M40 48 L46 53 M47 52 L53 56" stroke="url(#fm-pal-coral)" stroke-width="3"/>
+        `);
+      case 'lily_shoe_rainboots':
+        return wrapSvg96(`
+          <path d="M26 20 L54 20 L54 54 L76 58 C82 62 82 74 72 74 L24 74 Z" fill="url(#fm-pal-gold)" ${B}/>
+          <rect x="24" y="68" width="54" height="8" rx="3" fill="#4A2E1A"/>
+          <path d="M33 28 L33 56" stroke="rgba(255,255,255,0.65)" stroke-width="3.5"/>
+        `);
+      case 'lily_shoe_wedges':
+        return wrapSvg96(`
+          <path d="M18 54 L76 64 L74 76 L20 76 Z" fill="url(#fm-pal-biscuit)" ${B}/>
+          <path d="M22 50 C34 40 50 48 64 60 L48 62 C36 56 26 56 22 50 Z" fill="url(#fm-pal-coral)" ${BM}/>
+          <path d="M26 66 L68 70" stroke="#B57128" stroke-width="2" stroke-dasharray="4 3"/>
+        `);
+      case 'lily_shoe_hiking':
+        return wrapSvg96(`
+          <path d="M24 28 L52 28 L58 54 L78 58 C82 64 80 74 72 74 L22 74 Z" fill="url(#fm-pal-leather)" ${B}/>
+          <rect x="20" y="68" width="58" height="8" rx="3" fill="#3B2214"/>
+          <path d="M46 36 L55 38 M48 44 L57 46 M50 52 L59 54" stroke="#FFE68F" stroke-width="3"/>
+        `);
+      case 'lily_shoe_heels':
+        return wrapSvg96(`
+          <path d="M22 44 L30 76 L24 76 L18 48 Z" fill="url(#fm-pal-gold)" ${BM}/>
+          <path d="M18 46 Q42 64 78 66 C82 72 76 76 64 76 Q38 72 18 52 Z" fill="url(#fm-pal-gold)" ${B}/>
+          <path d="M22 36 L38 36 M54 58 Q64 52 72 64" stroke="url(#fm-pal-gold)" stroke-width="4"/>
+          ${sparkle(74, 34, 6)}
+        `);
+
       default:
         return getUiIconSvg('sparkle');
     }

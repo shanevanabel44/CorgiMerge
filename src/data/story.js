@@ -13,6 +13,13 @@ export const STORY_CHAPTERS = [
     rewardBones: 3,
     rewardXp: 25,
     scene: 'cafe',
+    dressupChallenge: {
+      occasion: 'Sunbeam Café Chic',
+      tags: ['cafe', 'chic'],
+      prompt: 'Browse all shirts, bottoms, jackets, hats, glasses & shoes to style Lily & Farrah for Sunbeam Café! Everything you buy saves to your Locker.',
+      lilyOptions: ['lily_top_cafe', 'lily_bot_skirt', 'lily_head_beret', 'lily_eye_tortoise', 'lily_shoe_sneakers'],
+      farrahOptions: ['neck_bowtie', 'hat_beret', 'eye_round'],
+    },
     intro: [
       {
         scene: 'cafe',
@@ -84,6 +91,13 @@ export const STORY_CHAPTERS = [
     rewardBones: 3,
     rewardXp: 35,
     scene: 'park',
+    dressupChallenge: {
+      occasion: 'Puddle-Proof Park Day',
+      tags: ['rainy', 'cozy'],
+      prompt: 'Mix & match splash-ready rainwear, boots, sweaters & accessories for Lily & Farrah before mud-puddle chaos strikes!',
+      lilyOptions: ['lily_outer_rain', 'lily_shoe_rainboots', 'lily_bot_trousers', 'lily_top_sweater'],
+      farrahOptions: ['outfit_raincoat', 'neck_scarf', 'eye_coastal'],
+    },
     intro: [
       {
         scene: 'park',
@@ -155,6 +169,13 @@ export const STORY_CHAPTERS = [
     rewardBones: 4,
     rewardXp: 45,
     scene: 'picnic',
+    dressupChallenge: {
+      occasion: 'Sunny Meadow Picnic',
+      tags: ['garden', 'floral'],
+      prompt: 'Dress Lily & Farrah in breezy meadow sundresses, floral crowns, sunhats & sandals for the park picnic!',
+      lilyOptions: ['lily_top_floral', 'lily_head_sunhat', 'lily_head_floral', 'lily_shoe_wedges', 'lily_eye_hearts'],
+      farrahOptions: ['hat_sunhat', 'hat_flowers', 'outfit_overalls'],
+    },
     intro: [
       {
         scene: 'picnic',
@@ -226,6 +247,13 @@ export const STORY_CHAPTERS = [
     rewardBones: 4,
     rewardXp: 55,
     scene: 'camp',
+    dressupChallenge: {
+      occasion: 'Starry Campfire Cozy',
+      tags: ['trail', 'cozy'],
+      prompt: 'Layer Lily & Farrah in trail boots, plaid shackets, knit sweaters & beanies for campfire s’mores!',
+      lilyOptions: ['lily_outer_flannel', 'lily_top_sweater', 'lily_bot_trail', 'lily_shoe_hiking', 'lily_eye_aviator'],
+      farrahOptions: ['hat_beanie', 'outfit_sweater', 'hat_detective'],
+    },
     intro: [
       {
         scene: 'camp',
@@ -297,6 +325,13 @@ export const STORY_CHAPTERS = [
     rewardBones: 5,
     rewardXp: 70,
     scene: 'salon',
+    dressupChallenge: {
+      occasion: 'Paw & Polish Salon Glam',
+      tags: ['glam', 'chic'],
+      prompt: 'Colette accepts nothing less than coastal-boutique elegance! Browse every category to style the duo.',
+      lilyOptions: ['lily_outer_blazer', 'lily_head_beret', 'lily_head_pearls', 'lily_bot_polka', 'lily_eye_cat'],
+      farrahOptions: ['neck_pearls', 'eye_hearts', 'outfit_hoodie'],
+    },
     intro: [
       {
         scene: 'salon',
@@ -368,6 +403,13 @@ export const STORY_CHAPTERS = [
     rewardBones: 5,
     rewardXp: 85,
     scene: 'porch',
+    dressupChallenge: {
+      occasion: 'Rainy Runway Rebellion',
+      tags: ['rainy', 'coastal'],
+      prompt: 'Suit up Lily & Farrah in bright raincoats, wellies & shades to cure Farrah’s Raincoat Freeze!',
+      lilyOptions: ['lily_outer_rain', 'lily_shoe_rainboots', 'lily_outer_cardigan', 'lily_eye_aviator'],
+      farrahOptions: ['outfit_raincoat', 'neck_scarf', 'eye_aviators'],
+    },
     intro: [
       {
         scene: 'porch',
@@ -439,6 +481,13 @@ export const STORY_CHAPTERS = [
     rewardBones: 6,
     rewardXp: 100,
     scene: 'bakeoff',
+    dressupChallenge: {
+      occasion: 'Barkery Bake-Off Couture',
+      tags: ['cafe', 'chic'],
+      prompt: 'Judge Barnaby scores presentation AND baking! Style Lily & Farrah head-to-toe for a blue-ribbon entrance.',
+      lilyOptions: ['lily_top_cafe', 'lily_top_blouse', 'lily_outer_blazer', 'lily_eye_tortoise', 'lily_eye_round'],
+      farrahOptions: ['neck_bell', 'hat_beret', 'neck_bowtie'],
+    },
     intro: [
       {
         scene: 'bakeoff',
@@ -510,6 +559,13 @@ export const STORY_CHAPTERS = [
     rewardBones: 8,
     rewardXp: 130,
     scene: 'party',
+    dressupChallenge: {
+      occasion: 'Moonlight Lantern Finale',
+      tags: ['royal', 'glam'],
+      prompt: 'Dress Lily & Farrah in sparkling evening gowns, golden heels, crowns & star shades for the grand party!',
+      lilyOptions: ['lily_top_gala', 'lily_top_riviera', 'lily_shoe_heels', 'lily_head_tiara', 'lily_eye_cat'],
+      farrahOptions: ['eye_stars', 'neck_pearls', 'outfit_tuxedo'],
+    },
     intro: [
       {
         scene: 'party',

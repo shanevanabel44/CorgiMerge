@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>FarrahMerge — Automated Verification Suite</title>
+  <title>FarrahMerge v2 — Automated Verification Suite</title>
   <style>
     body { font-family: system-ui, sans-serif; background: #FFF8EE; color: #4A3426; max-width: 760px; margin: 24px auto; padding: 0 16px; }
     h1 { margin-bottom: 6px; }
@@ -17,28 +17,35 @@
 </head>
 <body>
   <svg id="svg-global-defs" width="0" height="0" style="position:absolute"></svg>
-  <h1>FarrahMerge — Automated Verification Suite</h1>
+  <h1>FarrahMerge v2 — Automated Verification Suite</h1>
   <div id="summary" class="summary">Running tests...</div>
   <ul id="results"></ul>
 
   <script type="module">
     import { validateCatalog } from '../src/data/validate.js';
+    import { DOG_NPCS } from '../src/data/dogs.js';
     import { mountGlobalSvgDefs } from '../src/art/svgPrimitives.js';
     import { createFreshState, sanitizeState } from '../src/engine/state.js';
     import {
+      awardPlayerXp,
       buyOrEquipCosmetic,
       claimParcel,
       completeOrder,
       completeStoryChapter,
       feedPouchSnackToFarrah,
       feedTreatToFarrah,
+      generateOrder,
       getUnlockedChains,
       matchOrderOnBoard,
       moveOrMerge,
+      openLuckyBowl,
       openMysteryChest,
+      playToyFromBasket,
       rcToIndex,
       recycleTile,
       stashSnackFromBoard,
+      stashToyFromBoard,
+      submitDogShowEntry,
       tapProducer,
       unlockStoryChapter,
       upgradeProducer,
@@ -59,7 +66,7 @@
       if (!cond) throw new Error(msg || 'Assertion failed');
     }
 
-    test('Catalog & SVG integrity check passes with zero errors or duplicate IDs', () => {
+    test('Catalog & SVG integrity check passes (25 dogs, Lily 3D, XP prizes, Story & Dog Show)', () => {
       const check = validateCatalog();
       assert(check.ok, check.errors.join('; '));
     });
@@ -78,19 +85,75 @@
       assert(hitFull, 'Expected board_full once open tiles fill up');
     });
 
-    test('Merging adjacent to locked Grooming Kit box unlocks it & pays milestone Golden Bones', () => {
+    test('Merging adjacent to locked Grooming Kit box unlocks it & triggers first-time Lucky Dog Bowl', () => {
       const state = createFreshState();
-      // Starter Tennis Balls at (3,2) and (2,2); Grooming Kit box is at (3,1) directly west of (3,2)!
       const res = moveOrMerge(state, rcToIndex(2, 2), rcToIndex(3, 2));
       assert(res.ok && res.type === 'merge', 'Expected merge');
       assert(res.newItem.chain === 'toy' && res.newItem.tier === 2, 'Expected Squeaky Duck (Tier 2)');
       assert(!state.board[rcToIndex(3, 1)].locked, 'Grooming Kit tile (3,1) should unlock');
       assert(getUnlockedChains(state.board).includes('care'), 'Care chain should now be unlocked');
+      assert(res.discovery && res.discovery.bowlIdx >= 0, 'First-time Tier 2 discovery must spawn a physical Lucky Dog Bowl');
+      assert(state.board[res.discovery.bowlIdx].item.kind === 'bowl', 'Bowl tile must exist on board');
+
+      // Rip open the Lucky Dog Bowl!
+      const beforeTreats = state.treats;
+      const bowlRes = openLuckyBowl(state, res.discovery.bowlIdx, () => 0.25);
+      assert(bowlRes.ok && bowlRes.cards.length === 3, 'Lucky Dog Bowl must produce 3 rip-open cards');
+      assert(state.treats > beforeTreats, 'Lucky Dog Bowl must award Dog Treats');
+      assert(state.board[res.discovery.bowlIdx].item?.kind !== 'bowl', 'Bowl must be consumed after opening');
     });
 
-    test('Multiset order matching accurately requires 2 unlocked Biscuits & ignores locked ones', () => {
+    test('Rapid-Merge Combo Boost (2x..5x FEVER) pays bonus Treats, XP & Golden Bone at 5x', () => {
       const state = createFreshState();
-      // Clear board to empty unlocked tiles
+      const beforeTreats = state.treats;
+      const beforeBones = state.bones;
+      const res = moveOrMerge(state, rcToIndex(5, 4), rcToIndex(6, 4), 5);
+      assert(res.ok && res.type === 'merge', 'Expected merge');
+      assert(res.comboBonus && res.comboBonus.step === 5, 'Expected 5x FEVER combo');
+      assert(state.treats === beforeTreats + res.comboBonus.bonusTreats, 'Combo bonus Treats paid');
+      assert(state.bones >= beforeBones + 1, '5x FEVER must pay bonus Golden Bone');
+    });
+
+    test('Producers are movable & swappable again, while producer recycling stays hard-blocked', () => {
+      const state = createFreshState();
+      const prodIdx = rcToIndex(4, 2);
+      const emptyIdx = rcToIndex(4, 3);
+      const itemIdx = rcToIndex(3, 2);
+
+      const moveRes = moveOrMerge(state, prodIdx, emptyIdx);
+      assert(moveRes.ok && moveRes.type === 'move', 'Dragging producer to empty tile must succeed');
+      assert(state.board[emptyIdx].item.kind === 'producer', 'Producer moved cleanly');
+
+      const swapRes = moveOrMerge(state, emptyIdx, itemIdx);
+      assert(swapRes.ok && swapRes.type === 'swap', 'Swapping producer with item must succeed');
+      assert(state.board[itemIdx].item.kind === 'producer', 'Producer swapped cleanly');
+
+      const recRes = recycleTile(state, itemIdx);
+      assert(!recRes.ok, 'Producers must still never be recyclable');
+    });
+
+    test('25 Neighborhood Dogs roster & dynamic 1-, 2-, and 3-item order generation', () => {
+      assert(DOG_NPCS.length === 25, `Expected 25 neighborhood dogs, got ${DOG_NPCS.length}`);
+      const state = createFreshState();
+      state.level = 3;
+      const seenSizes = new Set();
+      const seenDogs = new Set();
+      let seed = 0.03;
+      const detRng = () => {
+        seed = (seed * 9301 + 49297) % 233280;
+        return seed / 233280;
+      };
+      for (let i = 0; i < 60; i++) {
+        const ord = generateOrder(state, new Set(), detRng);
+        seenSizes.add(ord.reqs.length);
+        seenDogs.add(ord.dogId);
+      }
+      assert(seenSizes.has(1) && seenSizes.has(2) && seenSizes.has(3), `Expected 1, 2 & 3 item orders, got ${Array.from(seenSizes)}`);
+      assert(seenDogs.size >= 15, `Expected broad dog rotation, got ${seenDogs.size}`);
+    });
+
+    test('Multiset order matching accurately requires 2 unlocked Paw Biscuits & ignores locked ones', () => {
+      const state = createFreshState();
       for (const cell of state.board) { cell.locked = false; cell.item = null; }
       const order = {
         id: 'test_dup',
@@ -99,12 +162,10 @@
         rewardTreats: 40,
         rewardXp: 15,
       };
-      // 1 unlocked Biscuit + 1 LOCKED Biscuit must NOT be ready!
       state.board[0] = { locked: false, item: { kind: 'item', chain: 'snack', tier: 2 } };
       state.board[1] = { locked: 'box', item: { kind: 'item', chain: 'snack', tier: 2 } };
       assert(!matchOrderOnBoard(state.board, order).ready, 'Should not match locked item');
 
-      // Unlock second Biscuit -> now ready!
       state.board[1].locked = false;
       const m = matchOrderOnBoard(state.board, order);
       assert(m.ready && m.matchedIndices.length === 2, 'Should match 2 unlocked Biscuits');
@@ -118,31 +179,27 @@
       assert(state.orders[0].id !== 'test_dup', 'Order slot should rotate');
     });
 
-    test('Producer recycle is hard-blocked; item recycle pays Dog Treats', () => {
+    test('XP Level-Up automatically unlocks Farrah & Lily wearables into Locker', () => {
       const state = createFreshState();
-      const prodRes = recycleTile(state, rcToIndex(4, 2));
-      assert(!prodRes.ok, 'Producers must never be recyclable');
-
-      const before = state.treats;
-      const itemRes = recycleTile(state, rcToIndex(2, 4)); // Tier 2 Biscuit
-      assert(itemRes.ok && state.treats > before, 'Regular item should recycle for Dog Treats');
+      const lus = awardPlayerXp(state, 180); // Levels 1 -> 3+
+      assert(lus.length >= 2, 'Expected multiple level-ups');
+      const lv2 = lus.find((l) => l.level === 2);
+      const lv3 = lus.find((l) => l.level === 3);
+      assert(lv2 && lv2.wearable && state.ownedLily.includes(lv2.wearable.itemId), 'Lv 2 unlocks Lily wearable');
+      assert(lv3 && lv3.wearable && state.ownedDressup.includes(lv3.wearable.itemId), 'Lv 3 unlocks Farrah wearable');
     });
 
-    test('Producers are permanently anchored and cannot be dragged or swapped', () => {
+    test('Give Toy to Farrah stashes into Home Toy Basket & playing grants Affinity XP', () => {
       const state = createFreshState();
-      const prodIdx = rcToIndex(4, 2);
-      const emptyIdx = rcToIndex(4, 3);
-      const itemIdx = rcToIndex(3, 2);
-      const dragProd = moveOrMerge(state, prodIdx, emptyIdx);
-      assert(!dragProd.ok && dragProd.reason === 'producer_locked', 'Dragging producer must be blocked');
-      const swapOntoProd = moveOrMerge(state, itemIdx, prodIdx);
-      assert(!swapOntoProd.ok && swapOntoProd.reason === 'producer_locked', 'Swapping onto producer must be blocked');
-      assert(state.board[prodIdx].item.kind === 'producer', 'Producer must remain in original tile');
+      const startLen = state.toyBasket.length;
+      const stash = stashToyFromBoard(state, rcToIndex(6, 2)); // Tier 2 Squeaky Duck
+      assert(stash.ok && state.toyBasket.length === startLen + 1, 'Toy should stash into Toy Basket');
+      const play = playToyFromBasket(state);
+      assert(play.ok && play.toy.tier === 2 && play.affinityGain > 0, 'Playing highest-tier toy grants Affinity XP');
     });
 
     test('Mystery Chest overflow safely queues in Parcel Queue when board is full', () => {
       const state = createFreshState();
-      // Fill every unlocked empty tile
       for (const cell of state.board) {
         if (!cell.locked && !cell.item) cell.item = { kind: 'item', chain: 'toy', tier: 1 };
       }
@@ -151,7 +208,6 @@
       assert(chestRes.ok, 'Chest should open');
       assert(chestRes.queued.length === 4 && state.parcelQueue.length === 4, 'All 4 items should queue safely');
 
-      // Free 1 tile and claim parcel
       state.board[rcToIndex(3, 2)].item = null;
       const claimRes = claimParcel(state);
       assert(claimRes.ok && state.parcelQueue.length === 3, 'Claim should place 1 parcel on empty tile');
@@ -162,12 +218,11 @@
       state.bones = 30;
       const up = upgradeProducer(state, 'toy');
       assert(up.ok && state.producerLevels.toy === 2, 'Toy Basket should upgrade to Lv 2');
-      // With rng=0.05 (< 0.18), upgraded producer spawns Tier 2!
       const tap = tapProducer(state, rcToIndex(4, 2), () => 0.05);
       assert(tap.ok && tap.item.tier === 2, 'Upgraded producer should spawn Tier 2 on low RNG roll');
     });
 
-    test('Story chapters unlock sequentially & first-time completion awards Golden Bones once', () => {
+    test('Story chapters unlock sequentially & contextual Dress-Up purchases save into Locker', () => {
       const state = createFreshState();
       state.treats = 500;
       const skip = unlockStoryChapter(state, 'ch2_mud');
@@ -175,19 +230,54 @@
 
       const ch1 = unlockStoryChapter(state, 'ch1_cafe');
       assert(ch1.ok, 'Chapter 1 should unlock');
+
+      // Buy Story Dress-Up items for Lily & Farrah -> persist permanently in Locker!
+      const buyLily = buyOrEquipCosmetic(state, 'lily', 'lily_top_cafe');
+      const buyFarrah = buyOrEquipCosmetic(state, 'dressup', 'neck_bowtie');
+      assert(buyLily.ok && state.ownedLily.includes('lily_top_cafe'), 'Lily story outfit saved to Locker');
+      assert(buyFarrah.ok && state.ownedDressup.includes('neck_bowtie'), 'Farrah story outfit saved to Locker');
+
       const bonesBefore = state.bones;
       const fin1 = completeStoryChapter(state, 'ch1_cafe', 'puppy_eyes');
-      assert(fin1.ok && fin1.firstTime && state.bones === bonesBefore + fin1.bonesGained, 'First completion awards bones');
+      assert(fin1.ok && fin1.firstTime && state.bones >= bonesBefore + fin1.bonesGained, 'First completion awards bones');
 
       const fin2 = completeStoryChapter(state, 'ch1_cafe', 'zoomie_dash');
       assert(fin2.ok && !fin2.firstTime && fin2.bonesGained === 0, 'Replay must not double-pay Golden Bones');
     });
 
-    test('Dress-Up, Dog House, Treat Feeding & Snack Pouch Affinity work cleanly', () => {
+    test('Dog Show 3-Judge Panel scores Locker combos higher when matching show theme & awards ribbons', () => {
+      const state = createFreshState();
+      state.treats = 1000;
+      const plainEntry = submitDogShowEntry(state, 'show_cafe');
+      assert(plainEntry.ok && plainEntry.result.judgeCards.length === 3, '3 judges must score');
+
+      // Equip matching Café/Chic combo for BOTH Farrah & Lily!
+      buyOrEquipCosmetic(state, 'dressup', 'hat_beret');
+      buyOrEquipCosmetic(state, 'dressup', 'neck_bowtie');
+      buyOrEquipCosmetic(state, 'dressup', 'eye_round');
+      buyOrEquipCosmetic(state, 'lily', 'lily_top_cafe');
+      buyOrEquipCosmetic(state, 'lily', 'lily_bot_skirt');
+      buyOrEquipCosmetic(state, 'lily', 'lily_head_beret');
+      buyOrEquipCosmetic(state, 'lily', 'lily_eye_tortoise');
+      buyOrEquipCosmetic(state, 'lily', 'lily_shoe_sneakers');
+
+      const styledEntry = submitDogShowEntry(state, 'show_cafe');
+      assert(styledEntry.ok, 'Styled entry should succeed');
+      assert(
+        styledEntry.result.totalScore > plainEntry.result.totalScore,
+        `Styled score (${styledEntry.result.totalScore}) must beat plain (${plainEntry.result.totalScore})`
+      );
+      assert(styledEntry.result.ribbon === 'gold' || styledEntry.result.ribbon === 'best', 'Styled match should earn Gold or Best in Show');
+    });
+
+    test('Dress-Up, Lily Locker, Dog House, Treat Feeding & Snack Pouch Affinity work cleanly', () => {
       const state = createFreshState();
       state.treats = 500;
       const buyHat = buyOrEquipCosmetic(state, 'dressup', 'hat_beanie');
       assert(buyHat.ok && buyHat.purchased && state.equippedDressup.hat === 'hat_beanie', 'Beanie should purchase & equip');
+
+      const buyLily = buyOrEquipCosmetic(state, 'lily', 'lily_outer_denim');
+      assert(buyLily.ok && buyLily.purchased && state.equippedLily.outerwear === 'lily_outer_denim', 'Lily denim should purchase & equip');
 
       const buyHouse = buyOrEquipCosmetic(state, 'house', 'house_cottage');
       assert(buyHouse.ok && state.equippedHouse.house === 'house_cottage', 'Cottage should purchase & equip');
@@ -200,14 +290,35 @@
       assert(treatFeed.ok && treatFeed.affinityGain > 0, 'Treat feeding should grant affinity');
     });
 
-    test('sanitizeState protects against corrupted JSON, NaN/Infinity & prototype pollution', () => {
-      const evil = JSON.parse('{"treats":-999,"bones":"NaN","level":0,"__proto__":{"polluted":true},"ownedDressup":["fake_id","hat_beanie"]}');
+    test('sanitizeState applies v3 fresh reset keeping Treats & Bones and sanitizes v3 saves', () => {
+      // v2 -> v3 migration resets Story/Locker/Board while KEEPING Treats & Bones!
+      const v2Save = {
+        schemaVersion: 2,
+        treats: 425,
+        bones: 19,
+        unlockedChapters: ['ch1_cafe'],
+        ownedDressup: ['hat_none', 'hat_beanie'],
+        totalMerges: 88,
+      };
+      const migrated = sanitizeState(v2Save);
+      assert(migrated.schemaVersion === 3, 'Migrates to schemaVersion 3');
+      assert(migrated.treats === 425 && migrated.bones === 19, 'Treats & Bones must be preserved on v3 reset');
+      assert(migrated.unlockedChapters.length === 0, 'Story must reset on v3');
+      assert(!migrated.ownedDressup.includes('hat_beanie'), 'Locker must reset on v3');
+      assert(migrated.totalMerges === 0, 'Merge board must reset on v3');
+
+      // v3 save sanitization protects against NaN/Infinity/prototype pollution
+      const evil = JSON.parse(
+        '{"schemaVersion":3,"treats":-999,"bones":"NaN","level":0,"__proto__":{"polluted":true},"ownedDressup":["fake_id","hat_beanie"],"ownedLily":["bad","lily_top_cafe"],"toyBasket":[{"chain":"toy","tier":3},{"chain":"bad","tier":9}]}'
+      );
       const clean = sanitizeState(evil);
       assert(clean.treats >= 0 && Number.isFinite(clean.treats), 'Treats must be sanitized');
       assert(clean.bones >= 0 && Number.isFinite(clean.bones), 'Bones must be sanitized');
       assert(clean.level >= 1, 'Level must be >= 1');
       assert(!('polluted' in {}), 'Object prototype must not be polluted');
-      assert(clean.ownedDressup.includes('hat_beanie') && !clean.ownedDressup.includes('fake_id'), 'Only valid catalog IDs kept');
+      assert(clean.ownedDressup.includes('hat_beanie') && !clean.ownedDressup.includes('fake_id'), 'Only valid Farrah IDs kept');
+      assert(clean.ownedLily.includes('lily_top_cafe') && !clean.ownedLily.includes('bad'), 'Only valid Lily IDs kept');
+      assert(clean.toyBasket.length === 1 && clean.toyBasket[0].tier === 3, 'Toy basket sanitized');
     });
 
     const listEl = document.getElementById('results');

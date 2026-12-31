@@ -41,7 +41,7 @@ export const CHAINS = {
     producerDesc: 'Tap freely to shake out crunchy dog treats. Snacks can also be fed to Farrah!',
     items: [
       { tier: 1, id: 'kibble', name: 'Kibble', desc: 'Crunchy little golden morsels.' },
-      { tier: 2, id: 'biscuit', name: 'Biscuit', desc: 'Oven-baked bone biscuit with oat glaze.' },
+      { tier: 2, id: 'biscuit', name: 'Paw Biscuit', desc: 'Round oven-baked oat cookie stamped with a toasted paw.' },
       { tier: 3, id: 'pb_bone', name: 'Peanut Butter Bone', desc: 'Rich peanut butter swirled onto a crispy chew.' },
       { tier: 4, id: 'pup_cup', name: 'Pup Cup', desc: 'Fluffy whipped cream topped with a tiny biscuit.' },
       { tier: 5, id: 'gourmet_bark_cake', name: 'Gourmet Bark Cake', desc: 'Two-tier carob & peanut butter celebration cake!' },

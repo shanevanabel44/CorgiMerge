@@ -20,7 +20,7 @@
     <!-- Top HUD -->
     <header class="hud" aria-label="Game status">
       <div class="hud-left">
-        <div class="level-pill" title="Player Level & XP">
+        <div class="level-pill" title="Player Level & XP — Level up for Farrah & Lily Wearables!">
           <span class="level-badge" id="hud-level">1</span>
           <div class="xp-track" aria-hidden="true">
             <div class="xp-fill" id="hud-xp-bar" style="width: 0%"></div>
@@ -61,6 +61,13 @@
         <div class="parcel-tray hidden" id="parcel-tray" aria-label="Parcel Queue"></div>
 
         <div class="board-frame">
+          <!-- Rapid-Merge Combo Meter Pill (4.5s window) -->
+          <div class="combo-pill hidden" id="combo-pill" aria-live="polite">
+            <span class="ui-icon sm combo-flame" data-ui-icon="flame" aria-hidden="true"></span>
+            <span class="combo-label" id="combo-label">2× COMBO</span>
+            <div class="combo-timer-track"><div class="combo-timer-fill" id="combo-timer-fill"></div></div>
+          </div>
+
           <div class="merge-board" id="merge-board" role="grid" aria-label="7 by 9 Merge Grid"></div>
           <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
         </div>
@@ -68,22 +75,35 @@
         <div class="inspector-bar" id="inspector-bar" aria-live="polite"></div>
       </section>
 
-      <!-- TAB 2: STORY MODE -->
-      <section id="view-story" class="tab-view" aria-label="Story Chapters">
+      <!-- TAB 2: STORY & DOG SHOW -->
+      <section id="view-story" class="tab-view" aria-label="Story Chapters and Dog Show">
         <div class="section-banner story-banner">
           <div class="banner-copy">
-            <h1 class="banner-title">Farrah &amp; Lily’s Scrapbook</h1>
-            <p class="banner-sub">Spend Dog Treats to unlock mischievous adventures &amp; earn Golden Bones.</p>
+            <h1 class="banner-title" id="story-banner-title">Farrah &amp; Lily’s Scrapbook</h1>
+            <p class="banner-sub" id="story-banner-sub">Style Lily &amp; Farrah for mischievous chapters, or walk the Dog Show runway!</p>
           </div>
           <div class="banner-progress" id="story-progress-pill">0 / 8</div>
         </div>
+
+        <div class="story-subtabs" id="story-subtabs" role="tablist">
+          <button type="button" class="mode-pill active" data-story-tab="chapters" role="tab" aria-selected="true">
+            <span class="ui-icon sm" data-ui-icon="tabStory" aria-hidden="true"></span>
+            <span>Chapters</span>
+          </button>
+          <button type="button" class="mode-pill" data-story-tab="dogshow" role="tab" aria-selected="false">
+            <span class="ui-icon sm" data-ui-icon="trophy" aria-hidden="true"></span>
+            <span>Dog Show</span>
+          </button>
+        </div>
+
         <div class="story-list" id="story-list"></div>
+        <div class="dogshow-panel hidden" id="dogshow-panel"></div>
       </section>
 
-      <!-- TAB 3: HOME & DRESS-UP -->
-      <section id="view-home" class="tab-view" aria-label="Farrah's Home & Closet">
+      <!-- TAB 3: HOME, DUAL LOCKER & TOY BASKET -->
+      <section id="view-home" class="tab-view" aria-label="Farrah and Lily Home and Locker">
         <div class="home-stage-card">
-          <div class="home-stage" id="home-stage" role="button" tabindex="0" aria-label="Pet Farrah the Corgi"></div>
+          <div class="home-stage" id="home-stage" role="button" tabindex="0" aria-label="Interact with Farrah or Lily"></div>
           <div class="farrah-speech hidden" id="farrah-speech" aria-live="polite"></div>
           <div class="home-fx-layer" id="home-fx-layer" aria-hidden="true"></div>
 
@@ -98,14 +118,18 @@
             <span class="affinity-xp" id="home-affinity-xp">0 / 30</span>
           </div>
 
-          <div class="care-actions">
+          <div class="care-actions care-actions-3">
             <button type="button" class="btn-cozy btn-feed" id="home-feed-btn">
-              <span class="ui-icon md" data-ui-icon="treat" aria-hidden="true"></span>
-              <span>Give Treat (<span id="home-feed-cost">12</span>)</span>
+              <span class="ui-icon sm" data-ui-icon="treat" aria-hidden="true"></span>
+              <span>Treat (<span id="home-feed-cost">12</span>)</span>
             </button>
             <button type="button" class="btn-cozy btn-pantry" id="home-pantry-btn">
-              <span class="ui-icon md" data-ui-icon="cupcake" aria-hidden="true"></span>
-              <span>Snack Pouch (<span id="home-pantry-count">0</span>)</span>
+              <span class="ui-icon sm" data-ui-icon="cupcake" aria-hidden="true"></span>
+              <span>Snacks (<span id="home-pantry-count">0</span>)</span>
+            </button>
+            <button type="button" class="btn-cozy btn-toys" id="home-toys-btn">
+              <span class="ui-icon sm" data-ui-icon="toyBasket" aria-hidden="true"></span>
+              <span>Toys (<span id="home-toys-count">0</span>)</span>
             </button>
           </div>
         </div>
@@ -114,13 +138,19 @@
           <div class="home-mode-tabs" id="home-mode-tabs" role="tablist">
             <button type="button" class="mode-pill active" data-mode="dressup" role="tab" aria-selected="true">
               <span class="ui-icon sm" data-ui-icon="bow" aria-hidden="true"></span>
-              <span>Dress-Up</span>
+              <span>Locker</span>
             </button>
             <button type="button" class="mode-pill" data-mode="house" role="tab" aria-selected="false">
               <span class="ui-icon sm" data-ui-icon="cottage" aria-hidden="true"></span>
               <span>Dog House</span>
             </button>
           </div>
+
+          <div class="locker-char-bar" id="locker-char-bar">
+            <button type="button" class="char-pill active" data-char="farrah">Farrah</button>
+            <button type="button" class="char-pill" data-char="lily">Lily</button>
+          </div>
+
           <div class="home-subtabs" id="home-subtabs"></div>
           <div class="home-catalog" id="home-catalog"></div>
         </div>
@@ -153,9 +183,19 @@
   <!-- Minimal Floating Item Hover Label Pill -->
   <div id="hover-label" class="hover-label hidden" role="tooltip" aria-hidden="true"></div>
 
-  <!-- Story Comic Modal -->
+  <!-- Story Comic & Contextual Dress-Up Modal -->
   <div id="story-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Story Chapter">
     <div class="modal-card story-modal-card" id="story-modal-body"></div>
+  </div>
+
+  <!-- Lucky Dog Bowl 3-Card Rip-Open Modal -->
+  <div id="bowl-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Lucky Dog Bowl Prizes">
+    <div class="modal-card bowl-modal-card" id="bowl-modal-body"></div>
+  </div>
+
+  <!-- XP Level-Up Wearable Prize Modal -->
+  <div id="levelup-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Level Up Prize">
+    <div class="modal-card levelup-modal-card" id="levelup-modal-body"></div>
   </div>
 
   <!-- Golden Bone Shop Modal -->

@@ -1,6 +1,6 @@
 /**
  * FarrahMerge — Unidirectional State Store, Curated 7×9 Starter Board,
- * Schema Migration, Allowlist Sanitization & Debounced localStorage Auto-Save.
+ * v1 -> v2 Schema Migration, Allowlist Sanitization & Debounced localStorage Auto-Save.
  */
 
 import {
@@ -17,11 +17,13 @@ import {
 import { CHAINS, CHAIN_IDS, MAX_TIER } from '../data/chains.js';
 import { DOG_MAP } from '../data/dogs.js';
 import { STORY_CHAPTERS } from '../data/story.js';
-import { DRESSUP_ITEMS, HOUSE_ITEMS } from '../data/home.js';
+import { DRESSUP_ITEMS, HOUSE_ITEMS, LILY_DRESSUP_ITEMS } from '../data/home.js';
+import { DOG_SHOW_MAP } from '../data/dogShow.js';
 import { generateOrder, rcToIndex } from './mergeEngine.js';
 
 const VALID_STORY_IDS = new Set(STORY_CHAPTERS.map((c) => c.id));
 const VALID_DRESS_IDS = new Set(DRESSUP_ITEMS.map((x) => x.id));
+const VALID_LILY_IDS = new Set(LILY_DRESSUP_ITEMS.map((x) => x.id));
 const VALID_HOUSE_IDS = new Set(HOUSE_ITEMS.map((x) => x.id));
 
 /** Build the hand-crafted cozy 7×9 starter board */
@@ -29,8 +31,6 @@ export function createInitialBoard() {
   /** @type {Array<{ locked: false | 'box' | 'fog', item: any }>} */
   const board = Array.from({ length: BOARD_SIZE }, () => ({ locked: false, item: null }));
 
-  // Outer perimeter & corners start as cozy locked fog/boxes hiding surprise rewards!
-  // Open center playfield: rows 2..6, cols 1..5 (with 2 lock-boxes right on edges holding Grooming Kit & Adventure Backpack!)
   const hiddenLoot = [
     { kind: 'item', chain: 'toy', tier: 1 },
     { kind: 'item', chain: 'snack', tier: 1 },
@@ -105,8 +105,11 @@ export function createFreshState() {
     totalMerges: 0,
     clearedLockedCount: 0,
     claimedMilestones: [],
+    // Seed with starter Tier 1 items so first merge to Tier 2+ immediately awards a Lucky Dog Bowl!
+    discoveredItems: ['toy:1', 'snack:1'],
     parcelQueue: [],
-    snackPouch: [{ chain: 'snack', tier: 2 }], // Starter Biscuit so player can feed Farrah right away!
+    snackPouch: [{ chain: 'snack', tier: 2 }], // Starter Paw Biscuit
+    toyBasket: [{ chain: 'toy', tier: 1 }], // Starter Tennis Ball for Farrah's Home Toy Basket!
     affinityLevel: 1,
     affinityXp: 0,
     unlockedChapters: [],
@@ -119,6 +122,22 @@ export function createFreshState() {
       outfit: 'outfit_none',
       eyewear: 'eye_none',
     },
+    ownedLily: [
+      'lily_top_none',
+      'lily_bot_none',
+      'lily_outer_none',
+      'lily_head_none',
+      'lily_eye_none',
+      'lily_shoe_none',
+    ],
+    equippedLily: {
+      tops: 'lily_top_none',
+      bottoms: 'lily_bot_none',
+      outerwear: 'lily_outer_none',
+      headwear: 'lily_head_none',
+      eyewear: 'lily_eye_none',
+      shoes: 'lily_shoe_none',
+    },
     ownedHouse: ['house_starter', 'bed_patchwork', 'rug_woven', 'yard_daisies'],
     equippedHouse: {
       house: 'house_starter',
@@ -126,9 +145,11 @@ export function createFreshState() {
       rug: 'rug_woven',
       yard: 'yard_daisies',
     },
+    dogShowBestScores: {},
+    dogShowClaimedTiers: {},
   };
 
-  // Seed 3 initial friendly Dog NPC orders
+  // Seed 3 initial friendly Dog NPC orders (showing 1-, 2-, and 3-item variety right away!)
   state.orders = [
     {
       id: 'ord_init_1',
@@ -146,10 +167,14 @@ export function createFreshState() {
     },
     {
       id: 'ord_init_3',
-      dogId: 'louie',
-      reqs: [{ chain: 'toy', tier: 2 }, { chain: 'snack', tier: 3 }],
-      rewardTreats: 60,
-      rewardXp: 26,
+      dogId: 'mochi',
+      reqs: [
+        { chain: 'toy', tier: 1 },
+        { chain: 'snack', tier: 2 },
+        { chain: 'toy', tier: 2 },
+      ],
+      rewardTreats: 54,
+      rewardXp: 24,
     },
   ];
 
@@ -162,6 +187,12 @@ function safeNonNegInt(val, fallback = 0) {
 
 function sanitizeItem(raw) {
   if (!raw || typeof raw !== 'object') return null;
+  if (raw.kind === 'bowl') {
+    const tier = Math.max(2, Math.min(MAX_TIER, safeNonNegInt(raw.tier, 2)));
+    const sourceChain = CHAINS[raw.sourceChain] ? raw.sourceChain : 'toy';
+    const sourceTier = Math.max(1, Math.min(MAX_TIER, safeNonNegInt(raw.sourceTier, tier)));
+    return { kind: 'bowl', tier, sourceChain, sourceTier };
+  }
   if (!CHAINS[raw.chain]) return null;
   if (raw.kind === 'producer') {
     return { kind: 'producer', chain: raw.chain };
@@ -175,7 +206,7 @@ function sanitizeItem(raw) {
 }
 
 /**
- * Migrate and strictly sanitize loaded save data using an explicit key allowlist
+ * Migrate (v1 -> v2) and strictly sanitize loaded save data using an explicit key allowlist
  * (protects against corrupted JSON, NaN/Infinity, invalid IDs, and prototype pollution).
  */
 export function sanitizeState(raw) {
@@ -184,6 +215,19 @@ export function sanitizeState(raw) {
   }
 
   const base = createFreshState();
+
+  // One-time v3 fresh start: reset Story, Locker, Dog Show & Merge Board cleanly
+  // while 100% preserving the player's earned Dog Treats & Golden Bones!
+  const rawVer = typeof raw.schemaVersion === 'number' ? raw.schemaVersion : 1;
+  if (rawVer < 3) {
+    base.schemaVersion = SCHEMA_VERSION;
+    base.treats = safeNonNegInt(raw.treats, STARTING_TREATS);
+    base.bones = safeNonNegInt(raw.bones, STARTING_BONES);
+    base.soundEnabled = typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : true;
+    return base;
+  }
+
+  base.schemaVersion = SCHEMA_VERSION;
   base.level = Math.max(1, safeNonNegInt(raw.level, 1));
   base.xp = safeNonNegInt(raw.xp, 0);
   base.treats = safeNonNegInt(raw.treats, STARTING_TREATS);
@@ -219,15 +263,44 @@ export function sanitizeState(raw) {
     );
   }
 
-  // Parcel queue & snack pouch
-  if (Array.isArray(raw.parcelQueue)) {
-    base.parcelQueue = raw.parcelQueue.map(sanitizeItem).filter((x) => x && x.kind === 'item');
+  // Discovered item keys (chain:tier)
+  if (Array.isArray(raw.discoveredItems)) {
+    const valid = new Set(['toy:1', 'snack:1']);
+    for (const key of raw.discoveredItems) {
+      if (typeof key !== 'string') continue;
+      const [ch, tStr] = key.split(':');
+      const t = Number(tStr);
+      if (CHAINS[ch] && Number.isInteger(t) && t >= 1 && t <= MAX_TIER) {
+        valid.add(`${ch}:${t}`);
+      }
+    }
+    base.discoveredItems = Array.from(valid);
   }
+
+  // Parcel queue (supports regular items & Lucky Dog Bowls)
+  if (Array.isArray(raw.parcelQueue)) {
+    base.parcelQueue = raw.parcelQueue
+      .map(sanitizeItem)
+      .filter((x) => x && (x.kind === 'item' || x.kind === 'bowl'));
+  }
+
+  // Snack pouch
   if (Array.isArray(raw.snackPouch)) {
     base.snackPouch = raw.snackPouch
       .map((s) =>
         s && s.chain === 'snack' && typeof s.tier === 'number' && s.tier >= 1 && s.tier <= MAX_TIER
           ? { chain: 'snack', tier: Math.floor(s.tier) }
+          : null
+      )
+      .filter(Boolean);
+  }
+
+  // Home Toy Basket
+  if (Array.isArray(raw.toyBasket)) {
+    base.toyBasket = raw.toyBasket
+      .map((t) =>
+        t && t.chain === 'toy' && typeof t.tier === 'number' && t.tier >= 1 && t.tier <= MAX_TIER
+          ? { chain: 'toy', tier: Math.floor(t.tier) }
           : null
       )
       .filter(Boolean);
@@ -241,6 +314,7 @@ export function sanitizeState(raw) {
           return null;
         }
         const reqs = o.reqs
+          .slice(0, 3)
           .map((r) =>
             r && CHAINS[r.chain] && r.tier >= 1 && r.tier <= MAX_TIER
               ? { chain: r.chain, tier: Math.floor(r.tier) }
@@ -288,7 +362,7 @@ export function sanitizeState(raw) {
     base.storyChoices = cleanChoices;
   }
 
-  // Dress-up & House ownership/equip
+  // Farrah Dress-up ownership/equip
   if (Array.isArray(raw.ownedDressup)) {
     const set = new Set(['hat_none', 'neck_none', 'outfit_none', 'eye_none']);
     for (const id of raw.ownedDressup) {
@@ -304,6 +378,32 @@ export function sanitizeState(raw) {
       }
     }
   }
+
+  // Lily Dress-up ownership/equip (all 6 full-body slots!)
+  if (Array.isArray(raw.ownedLily)) {
+    const set = new Set([
+      'lily_top_none',
+      'lily_bot_none',
+      'lily_outer_none',
+      'lily_head_none',
+      'lily_eye_none',
+      'lily_shoe_none',
+    ]);
+    for (const id of raw.ownedLily) {
+      if (VALID_LILY_IDS.has(id)) set.add(id);
+    }
+    base.ownedLily = Array.from(set);
+  }
+  if (raw.equippedLily && typeof raw.equippedLily === 'object') {
+    for (const slot of ['tops', 'bottoms', 'outerwear', 'headwear', 'eyewear', 'shoes']) {
+      const id = raw.equippedLily[slot];
+      if (typeof id === 'string' && base.ownedLily.includes(id)) {
+        base.equippedLily[slot] = id;
+      }
+    }
+  }
+
+  // House ownership/equip
   if (Array.isArray(raw.ownedHouse)) {
     const set = new Set(['house_starter', 'bed_patchwork', 'rug_woven', 'yard_daisies']);
     for (const id of raw.ownedHouse) {
@@ -318,6 +418,27 @@ export function sanitizeState(raw) {
         base.equippedHouse[slot] = id;
       }
     }
+  }
+
+  // Dog Show records
+  if (raw.dogShowBestScores && typeof raw.dogShowBestScores === 'object') {
+    const clean = {};
+    for (const eventId of Object.keys(DOG_SHOW_MAP)) {
+      const val = safeNonNegInt(raw.dogShowBestScores[eventId], 0);
+      if (val > 0) clean[eventId] = Math.min(30, val);
+    }
+    base.dogShowBestScores = clean;
+  }
+  if (raw.dogShowClaimedTiers && typeof raw.dogShowClaimedTiers === 'object') {
+    const validRibbons = new Set(['bronze', 'silver', 'gold', 'best']);
+    const clean = {};
+    for (const eventId of Object.keys(DOG_SHOW_MAP)) {
+      const arr = raw.dogShowClaimedTiers[eventId];
+      if (Array.isArray(arr)) {
+        clean[eventId] = Array.from(new Set(arr.filter((r) => validRibbons.has(r))));
+      }
+    }
+    base.dogShowClaimedTiers = clean;
   }
 
   return base;
@@ -399,6 +520,22 @@ export class GameStore {
 
   reset() {
     this.state = createFreshState();
+    this.flushSave();
+    const all = new Set(['all', 'board', 'orders', 'economy', 'story', 'home']);
+    for (const listener of this.listeners) {
+      listener(all, this.state);
+    }
+  }
+
+  /** Reset Story, Locker, Dog Show & Merge Board while keeping Dog Treats & Golden Bones */
+  resetKeepCurrency() {
+    const keepTreats = this.state.treats;
+    const keepBones = this.state.bones;
+    const keepSound = this.state.soundEnabled;
+    this.state = createFreshState();
+    this.state.treats = keepTreats;
+    this.state.bones = keepBones;
+    this.state.soundEnabled = keepSound;
     this.flushSave();
     const all = new Set(['all', 'board', 'orders', 'economy', 'story', 'home']);
     for (const listener of this.listeners) {

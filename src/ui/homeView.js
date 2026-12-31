@@ -1,8 +1,11 @@
 /**
- * FarrahMerge — Home & Boutique Dress-Up View
- * - Smooth Boutique Close-Up Zoom when in Dress-Up mode (zooms back out for Dog House!)
- * - Live Mix-and-Match Try-On Preview for unowned cosmetics before buying
- * - Lush vertical Boutique Showcase Cards with 96×96 painterly art & rarity badges
+ * FarrahMerge — Home, Dual Full-Body Boutique Locker (Farrah & 3D Lily Side-by-Side!) & Toy Basket View
+ * - Lily stands right NEXT to Farrah on the Home page in her full-body 3D animated avatar!
+ * - Separate `Farrah` | `Lily` Locker tabs edit each individually:
+ *   - `Farrah`: focuses cleanly on Farrah (with Lily standing right beside her in the yard)
+ *   - `Lily`: frames Lily's COMPLETE full body head-to-shoes clearly in the styling window
+ *     (with Farrah happily sitting right next to her!)
+ * - Full 6-category full-body styling for Lily (Tops, Bottoms, Jackets, Hats, Glasses, Shoes)
  */
 
 import {
@@ -16,15 +19,20 @@ import {
   DRESSUP_ITEMS,
   FARRAH_MUNCH_QUIPS,
   FARRAH_PET_QUIPS,
+  FARRAH_PLAY_QUIPS,
   HOUSE_CATEGORIES,
   HOUSE_ITEMS,
+  LILY_CATEGORIES,
+  LILY_DRESSUP_ITEMS,
 } from '../data/home.js';
 import { HOUSE_BG_MAP, renderHomeSceneSvg } from '../art/svgHomeScene.js';
+import { LILY_3D_BASE_URL, renderLilyOverlaySvg } from '../art/svgLilyScene.js';
 import { getCatalogSwatchSvg, getUiIconSvg } from '../art/svgIcons.js';
 import {
   buyOrEquipCosmetic,
   feedPouchSnackToFarrah,
   feedTreatToFarrah,
+  playToyFromBasket,
 } from '../engine/mergeEngine.js';
 import { audio } from '../engine/audio.js';
 
@@ -51,21 +59,27 @@ export class HomeView {
     this.feedCostEl = document.getElementById('home-feed-cost');
     this.pantryBtn = document.getElementById('home-pantry-btn');
     this.pantryCountEl = document.getElementById('home-pantry-count');
+    this.toysBtn = document.getElementById('home-toys-btn');
+    this.toysCountEl = document.getElementById('home-toys-count');
     this.modeTabsEl = document.getElementById('home-mode-tabs');
+    this.charBarEl = document.getElementById('locker-char-bar');
     this.subtabsEl = document.getElementById('home-subtabs');
     this.catalogEl = document.getElementById('home-catalog');
 
-    this.mode = 'dressup'; // 'dressup' | 'house'
+    this.mode = 'dressup'; // 'dressup' (Locker) | 'house'
+    this.lockerChar = 'farrah'; // 'farrah' | 'lily'
     this.activeSlot = 'hat';
     this.mood = 'idle';
     this.moodTimer = null;
     this.speechTimer = null;
     this.currentBgUrl = null;
 
-    /** @type {Record<string, string>} Live Try-On Preview overrides per slot */
+    /** @type {Record<string, string>} Live Try-On Preview overrides for Farrah */
     this.previewDressup = {};
+    /** @type {Record<string, string>} Live Try-On Preview overrides for Lily */
+    this.previewLily = {};
 
-    // Persistent camera + stage layers (zero flicker on pet/feed + smooth zoom!)
+    // Persistent unified stage: Dog House Yard + Farrah + Full-Body 3D Lily standing right beside her!
     this.stageEl.textContent = '';
     this.cameraEl = document.createElement('div');
     this.cameraEl.className = 'home-camera';
@@ -73,10 +87,27 @@ export class HomeView {
     this.bgImgEl = document.createElement('img');
     this.bgImgEl.className = 'home-bg-img hidden';
     this.bgImgEl.alt = 'Farrah’s customizable dog house yard';
+
     this.overlayEl = document.createElement('div');
     this.overlayEl.className = 'home-overlay-svg';
 
-    this.cameraEl.append(this.bgImgEl, this.overlayEl);
+    // Lily stands right NEXT to Farrah on the yard lawn (and centers full-body in Lily Locker mode!)
+    this.lilyCompanionEl = document.createElement('div');
+    this.lilyCompanionEl.className = 'home-lily-companion';
+    const shadow = document.createElement('div');
+    shadow.className = 'lily-ground-shadow';
+    const figBox = document.createElement('div');
+    figBox.className = 'lily-figure-box';
+    this.lilyImgEl = document.createElement('img');
+    this.lilyImgEl.src = LILY_3D_BASE_URL;
+    this.lilyImgEl.alt = 'Lily standing next to Farrah';
+    this.lilyImgEl.className = 'lily-stage-img';
+    this.lilyOverlayEl = document.createElement('div');
+    this.lilyOverlayEl.className = 'lily-stage-overlay';
+    figBox.append(this.lilyImgEl, this.lilyOverlayEl);
+    this.lilyCompanionEl.append(shadow, figBox);
+
+    this.cameraEl.append(this.bgImgEl, this.overlayEl, this.lilyCompanionEl);
     this.stageEl.appendChild(this.cameraEl);
 
     // Floating Live Try-On Preview Banner
@@ -91,8 +122,17 @@ export class HomeView {
     this.render();
   }
 
+  isShowingLily() {
+    return this.mode === 'dressup' && this.lockerChar === 'lily';
+  }
+
   bindEvents() {
     const petAction = () => {
+      if (this.isShowingLily()) {
+        audio.playTap();
+        this.spawnHeartParticles(['sparkle', 'star', 'heart'], 5);
+        return;
+      }
       audio.playYip();
       this.triggerReaction('happy', 'petted', FARRAH_PET_QUIPS, ['heart', 'paw', 'sparkle']);
     };
@@ -134,20 +174,57 @@ export class HomeView {
       this.notifyAffinityLevelUps(res.levelUps);
     });
 
+    if (this.toysBtn) {
+      this.toysBtn.addEventListener('click', () => {
+        const res = this.store.mutate((s) => playToyFromBasket(s), ['home', 'economy']);
+        if (!res.ok) {
+          audio.playSoftThud();
+          this.uiHooks.showToast('Tap any Toy on the Board and choose "For Farrah" to fill her Toy Basket!');
+          return;
+        }
+        const def = getChainItem('toy', res.toy.tier);
+        const baseQuip = FARRAH_PLAY_QUIPS[Math.floor(Math.random() * FARRAH_PLAY_QUIPS.length)];
+        audio.playOrder();
+        this.triggerReaction(
+          'happy',
+          'petted',
+          [`${def ? def.name : 'Toy'}!! ${baseQuip} (+${res.affinityGain} Affinity)`],
+          ['paw', 'star', 'sparkle', 'confetti']
+        );
+        this.notifyAffinityLevelUps(res.levelUps);
+      });
+    }
+
     this.modeTabsEl.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-mode]');
       if (!btn) return;
       const nextMode = btn.dataset.mode;
       if (nextMode === this.mode) return;
       this.mode = nextMode;
-      this.activeSlot = nextMode === 'dressup' ? 'hat' : 'house';
+      this.activeSlot =
+        nextMode === 'house' ? 'house' : this.lockerChar === 'lily' ? 'tops' : 'hat';
       if (nextMode === 'house') {
         this.previewDressup = {};
+        this.previewLily = {};
       }
       audio.playTap();
       this.renderStage();
       this.renderDrawer();
     });
+
+    if (this.charBarEl) {
+      this.charBarEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-char]');
+        if (!btn) return;
+        const nextChar = btn.dataset.char;
+        if (nextChar === this.lockerChar) return;
+        this.lockerChar = nextChar;
+        this.activeSlot = nextChar === 'lily' ? 'tops' : 'hat';
+        audio.playTap();
+        this.renderStage();
+        this.renderDrawer();
+      });
+    }
   }
 
   getActiveDressup(state) {
@@ -157,26 +234,35 @@ export class HomeView {
     };
   }
 
+  getActiveLily(state) {
+    return {
+      ...state.equippedLily,
+      ...this.previewLily,
+    };
+  }
+
   togglePreviewItem(item) {
-    if (this.previewDressup[item.slot] === item.id) {
-      delete this.previewDressup[item.slot];
+    const map = this.isShowingLily() ? this.previewLily : this.previewDressup;
+    if (map[item.slot] === item.id) {
+      delete map[item.slot];
       audio.playTap();
     } else {
-      this.previewDressup[item.slot] = item.id;
+      map[item.slot] = item.id;
       audio.playTap();
-      // Bounce Farrah happily with sparkles without covering her hat/ears with a speech bubble
-      this.mood = 'happy';
       this.speechEl.classList.add('hidden');
-      this.stageEl.classList.remove('petted', 'munching');
-      void this.stageEl.offsetWidth;
-      this.stageEl.classList.add('petted');
       this.spawnHeartParticles(['sparkle', 'star'], 5);
-      if (this.moodTimer) clearTimeout(this.moodTimer);
-      this.moodTimer = setTimeout(() => {
-        this.mood = 'idle';
+      if (!this.isShowingLily()) {
+        this.mood = 'happy';
         this.stageEl.classList.remove('petted', 'munching');
-        this.renderStage();
-      }, 950);
+        void this.stageEl.offsetWidth;
+        this.stageEl.classList.add('petted');
+        if (this.moodTimer) clearTimeout(this.moodTimer);
+        this.moodTimer = setTimeout(() => {
+          this.mood = 'idle';
+          this.stageEl.classList.remove('petted', 'munching');
+          this.renderStage();
+        }, 950);
+      }
     }
     this.renderStage();
     this.renderDrawer();
@@ -184,6 +270,7 @@ export class HomeView {
 
   clearPreviews() {
     this.previewDressup = {};
+    this.previewLily = {};
     audio.playTap();
     this.renderStage();
     this.renderDrawer();
@@ -243,7 +330,8 @@ export class HomeView {
   }
 
   renderPreviewBanner() {
-    const previewIds = Object.values(this.previewDressup);
+    const activeMap = this.isShowingLily() ? this.previewLily : this.previewDressup;
+    const previewIds = Object.values(activeMap);
     if (previewIds.length === 0 || this.mode !== 'dressup') {
       this.previewPillEl.classList.add('hidden');
       this.previewPillEl.textContent = '';
@@ -257,9 +345,10 @@ export class HomeView {
     ic.className = 'ui-icon xs';
     ic.innerHTML = getUiIconSvg('sparkle');
 
+    const catalog = this.isShowingLily() ? LILY_DRESSUP_ITEMS : DRESSUP_ITEMS;
     const label = document.createElement('span');
     if (previewIds.length === 1) {
-      const def = DRESSUP_ITEMS.find((x) => x.id === previewIds[0]);
+      const def = catalog.find((x) => x.id === previewIds[0]);
       label.textContent = `Try-On: ${def ? def.name : 'Preview'}`;
     } else {
       label.textContent = `Try-On: ${previewIds.length} items`;
@@ -280,11 +369,15 @@ export class HomeView {
 
   renderStage() {
     const state = this.store.getState();
+    const showingLily = this.isShowingLily();
+
+    // Always render BOTH Farrah AND full-body 3D Lily right next to each other in the Home yard!
+    // In Lily Locker mode, expand the stage cleanly so Lily's FULL body (head to shoes!) takes center spotlight!
+    this.stageEl.classList.toggle('boutique-zoom', false);
+    this.stageEl.classList.toggle('farrah-focus', this.mode === 'dressup' && !showingLily);
+    this.stageEl.classList.toggle('lily-fullbody-focus', showingLily);
+
     const bgUrl = HOUSE_BG_MAP[state.equippedHouse.house] || null;
-
-    // Smooth Boutique Close-Up Zoom in Dress-Up mode, Full Yard in Dog House mode!
-    this.stageEl.classList.toggle('boutique-zoom', this.mode === 'dressup');
-
     if (bgUrl !== this.currentBgUrl) {
       this.currentBgUrl = bgUrl;
       if (bgUrl) {
@@ -299,8 +392,11 @@ export class HomeView {
     this.overlayEl.innerHTML = renderHomeSceneSvg(
       state.equippedHouse,
       this.getActiveDressup(state),
-      this.mood
+      this.mood,
+      state.toyBasket || []
     );
+
+    this.lilyOverlayEl.innerHTML = renderLilyOverlaySvg(this.getActiveLily(state));
     this.renderPreviewBanner();
   }
 
@@ -314,13 +410,21 @@ export class HomeView {
     this.affinityXpEl.textContent = `${state.affinityXp} / ${needed}`;
 
     this.feedBtn.disabled = state.treats < HOME_TREAT_FEED_COST;
-    const pouchLen = state.snackPouch.length;
+
+    const pouchLen = (state.snackPouch || []).length;
     this.pantryCountEl.textContent = String(pouchLen);
     this.pantryBtn.disabled = pouchLen === 0;
+
+    if (this.toysBtn && this.toysCountEl) {
+      const toyLen = (state.toyBasket || []).length;
+      this.toysCountEl.textContent = String(toyLen);
+      this.toysBtn.disabled = toyLen === 0;
+    }
   }
 
   renderDrawer() {
     const state = this.store.getState();
+    const showingLily = this.isShowingLily();
 
     for (const btn of this.modeTabsEl.querySelectorAll('[data-mode]')) {
       const active = btn.dataset.mode === this.mode;
@@ -328,7 +432,24 @@ export class HomeView {
       btn.setAttribute('aria-selected', String(active));
     }
 
-    const categories = this.mode === 'dressup' ? DRESSUP_CATEGORIES : HOUSE_CATEGORIES;
+    if (this.charBarEl) {
+      this.charBarEl.classList.toggle('hidden', this.mode !== 'dressup');
+      for (const btn of this.charBarEl.querySelectorAll('[data-char]')) {
+        btn.classList.toggle('active', btn.dataset.char === this.lockerChar);
+      }
+    }
+
+    const categories =
+      this.mode === 'house'
+        ? HOUSE_CATEGORIES
+        : showingLily
+          ? LILY_CATEGORIES
+          : DRESSUP_CATEGORIES;
+
+    if (!categories.some((c) => c.id === this.activeSlot)) {
+      this.activeSlot = categories[0].id;
+    }
+
     this.subtabsEl.textContent = '';
     for (const cat of categories) {
       const pill = document.createElement('button');
@@ -343,9 +464,27 @@ export class HomeView {
       this.subtabsEl.appendChild(pill);
     }
 
-    const catalog = this.mode === 'dressup' ? DRESSUP_ITEMS : HOUSE_ITEMS;
-    const owned = this.mode === 'dressup' ? state.ownedDressup : state.ownedHouse;
-    const equipped = this.mode === 'dressup' ? state.equippedDressup : state.equippedHouse;
+    const catalogType =
+      this.mode === 'house' ? 'house' : showingLily ? 'lily' : 'dressup';
+    const catalog =
+      catalogType === 'house'
+        ? HOUSE_ITEMS
+        : catalogType === 'lily'
+          ? LILY_DRESSUP_ITEMS
+          : DRESSUP_ITEMS;
+    const owned =
+      catalogType === 'house'
+        ? state.ownedHouse
+        : catalogType === 'lily'
+          ? state.ownedLily
+          : state.ownedDressup;
+    const equipped =
+      catalogType === 'house'
+        ? state.equippedHouse
+        : catalogType === 'lily'
+          ? state.equippedLily
+          : state.equippedDressup;
+    const previewMap = showingLily ? this.previewLily : this.previewDressup;
 
     const filtered = catalog.filter((item) => item.slot === this.activeSlot);
     this.catalogEl.textContent = '';
@@ -353,7 +492,7 @@ export class HomeView {
     for (const item of filtered) {
       const isOwned = owned.includes(item.id);
       const isEquipped = equipped[item.slot] === item.id;
-      const isPreviewing = this.mode === 'dressup' && this.previewDressup[item.slot] === item.id;
+      const isPreviewing = this.mode === 'dressup' && previewMap[item.slot] === item.id;
       const canAfford =
         item.currency === 'bones' ? state.bones >= item.cost : state.treats >= item.cost;
 
@@ -362,15 +501,18 @@ export class HomeView {
       if (isEquipped) card.classList.add('equipped');
       if (isPreviewing) card.classList.add('previewing');
 
-      // Top Rarity Ribbon Pill
-      if (item.rarity && RARITY_LABELS[item.rarity]) {
+      if (item.source === 'xp' && !isOwned) {
+        const badge = document.createElement('span');
+        badge.className = 'rarity-pill rarity-xp';
+        badge.textContent = `Lv.${item.unlockLevel} Prize`;
+        card.appendChild(badge);
+      } else if (item.rarity && RARITY_LABELS[item.rarity]) {
         const badge = document.createElement('span');
         badge.className = `rarity-pill rarity-${item.rarity}`;
         badge.textContent = RARITY_LABELS[item.rarity];
         card.appendChild(badge);
       }
 
-      // Big Centered Boutique Showcase Medallion (tap to Live Try-On for unowned Dress-Up!)
       const showcaseBtn = document.createElement('button');
       showcaseBtn.type = 'button';
       showcaseBtn.className = 'boutique-showcase';
@@ -383,73 +525,75 @@ export class HomeView {
         tryTag.textContent = isPreviewing ? 'Trying On' : 'Try On';
         showcaseBtn.appendChild(tryTag);
         showcaseBtn.addEventListener('click', () => this.togglePreviewItem(item));
-      } else if (isOwned && !isEquipped) {
+      } else {
         showcaseBtn.addEventListener('click', () => {
-          delete this.previewDressup[item.slot];
-          this.store.mutate((s) => buyOrEquipCosmetic(s, this.mode, item.id), ['home', 'economy']);
-          audio.playTap();
+          if (isOwned && !isEquipped) {
+            this.handleBuyOrEquip(catalogType, item);
+          }
         });
       }
 
-      // Item Name + Note
-      const meta = document.createElement('div');
-      meta.className = 'boutique-meta';
-      const name = document.createElement('div');
-      name.className = 'catalog-name';
-      name.textContent = item.name;
-      const note = document.createElement('div');
-      note.className = 'catalog-note';
-      note.textContent = item.note;
-      meta.append(name, note);
+      const nameEl = document.createElement('div');
+      nameEl.className = 'catalog-name';
+      nameEl.textContent = item.name;
 
-      // Action Button (Equipped / Equip / Buy)
+      const noteEl = document.createElement('div');
+      noteEl.className = 'catalog-note';
+      noteEl.textContent = item.note;
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'catalog-btn';
 
       if (isEquipped) {
-        btn.classList.add('equipped');
+        btn.classList.add('is-equipped');
+        btn.disabled = true;
         const ic = document.createElement('span');
         ic.className = 'ui-icon xs';
         ic.innerHTML = getUiIconSvg('check');
         const tx = document.createElement('span');
         tx.textContent = 'Equipped';
         btn.append(ic, tx);
-        btn.disabled = true;
       } else if (isOwned) {
-        btn.classList.add('equip');
-        btn.textContent = 'Equip';
+        btn.classList.add('is-owned');
+        btn.textContent = 'Wear';
+        btn.addEventListener('click', () => this.handleBuyOrEquip(catalogType, item));
       } else {
-        btn.classList.add(item.currency === 'bones' ? 'buy-bone' : 'buy');
+        btn.classList.add('is-buy');
         btn.disabled = !canAfford;
         const ic = document.createElement('span');
         ic.className = 'ui-icon xs';
         ic.innerHTML = getUiIconSvg(item.currency === 'bones' ? 'bone' : 'treat');
         const tx = document.createElement('span');
-        tx.textContent = `${item.cost} ${item.currency === 'bones' ? 'Bones' : 'Treats'}`;
+        tx.textContent = String(item.cost);
         btn.append(ic, tx);
+        btn.addEventListener('click', () => this.handleBuyOrEquip(catalogType, item));
       }
 
-      btn.addEventListener('click', () => {
-        delete this.previewDressup[item.slot];
-        const res = this.store.mutate(
-          (s) => buyOrEquipCosmetic(s, this.mode, item.id),
-          ['home', 'economy']
-        );
-        if (!res.ok) {
-          audio.playSoftThud();
-          return;
-        }
-        if (res.purchased) {
-          audio.playUnlock();
-          this.triggerReaction('happy', 'petted', [`Ooh, ${item.name}! Looking fabulous!`], ['sparkle', 'heart', 'star']);
-        } else {
-          audio.playTap();
-        }
-      });
-
-      card.append(showcaseBtn, meta, btn);
+      card.append(showcaseBtn, nameEl, noteEl, btn);
       this.catalogEl.appendChild(card);
+    }
+  }
+
+  handleBuyOrEquip(catalogType, item) {
+    const res = this.store.mutate(
+      (s) => buyOrEquipCosmetic(s, catalogType, item.id),
+      ['home', 'economy', 'story']
+    );
+    if (!res.ok) {
+      audio.playSoftThud();
+      return;
+    }
+    if (catalogType === 'dressup') delete this.previewDressup[item.slot];
+    if (catalogType === 'lily') delete this.previewLily[item.slot];
+
+    if (res.purchased) {
+      audio.playMilestone();
+      this.uiHooks.showToast(`Saved ${item.name} to Locker & equipped!`, 'milestone');
+      this.spawnHeartParticles(['sparkle', 'star', 'heart', 'confetti'], 9);
+    } else {
+      audio.playTap();
+      this.spawnHeartParticles(['sparkle', 'star'], 5);
     }
   }
 

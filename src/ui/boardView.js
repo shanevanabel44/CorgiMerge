@@ -1,13 +1,16 @@
 /**
- * FarrahMerge — Board View
- * - 3 Tall Hero Dog Portrait Order Cards (Gossip Harbor style — dog fills backdrop behind order!)
- * - Minimal Floating Name Pill on Hover (Board tiles, Order chips, & Parcel Queue; hides during drag)
- * - Targeted 63-cell DOM diffing + hardened Pointer Events drag-and-drop
+ * FarrahMerge — Board View (v2)
+ * - 3 Tall Hero Dog Portrait Order Cards rotating across 25 dogs with 1, 2, or 3 item orders
+ * - Movable VIP Pedestal Producers (tap freely ∞ OR drag/swap anywhere!)
+ * - Rapid-Merge Combo Meter (4.5s window: 2× -> 3× -> 4× -> 5× FEVER!)
+ * - Physical Lucky Dog Bowl discovery tiles -> 3-Card Rip-Open mini-game
+ * - "For Farrah" inspector action on BOTH Snacks (Snack Pouch) & Toys (Home Toy Basket!)
  */
 
 import {
   BOARD_COLS,
   BOARD_SIZE,
+  COMBO_WINDOW_MS,
   DRAG_THRESHOLD_PX,
   IDLE_HINT_MS,
   LOCKED_TILE_MILESTONES,
@@ -20,6 +23,7 @@ import { DOG_MAP } from '../data/dogs.js';
 import {
   getItemSvg,
   getLockedTileSvg,
+  getLuckyBowlSvg,
   getProducerSvg,
   getTreatIconSvg,
 } from '../art/svgItems.js';
@@ -33,6 +37,7 @@ import {
   moveOrMerge,
   recycleTile,
   stashSnackFromBoard,
+  stashToyFromBoard,
   tapProducer,
 } from '../engine/mergeEngine.js';
 import { audio } from '../engine/audio.js';
@@ -40,7 +45,11 @@ import { audio } from '../engine/audio.js';
 export class BoardView {
   /**
    * @param {import('../engine/state.js').GameStore} store
-   * @param {{ showToast: (msg: string, type?: string) => void }} uiHooks
+   * @param {{
+   *   showToast: (msg: string, type?: string) => void,
+   *   openLuckyBowlModal: (tileIdx: number) => void,
+   *   showLevelUpModal: (lu: any) => void
+   * }} uiHooks
    */
   constructor(store, uiHooks) {
     this.store = store;
@@ -53,6 +62,14 @@ export class BoardView {
     this.inspectorEl = document.getElementById('inspector-bar');
     this.ghostEl = document.getElementById('drag-ghost');
     this.hoverLabelEl = document.getElementById('hover-label');
+
+    // Rapid-merge Combo Meter elements & state (4.5s rolling window)
+    this.comboPillEl = document.getElementById('combo-pill');
+    this.comboLabelEl = document.getElementById('combo-label');
+    this.comboFillEl = document.getElementById('combo-timer-fill');
+    this.comboCount = 0;
+    this.comboExpiresAt = 0;
+    this.comboRafId = null;
 
     /** @type {HTMLElement[]} */
     this.tileEls = [];
@@ -98,6 +115,42 @@ export class BoardView {
     }
   }
 
+  /** Advance or reset the 4.5s rapid-merge combo streak */
+  bumpCombo() {
+    const now = performance.now();
+    if (now <= this.comboExpiresAt) {
+      this.comboCount = Math.min(5, this.comboCount + 1);
+    } else {
+      this.comboCount = 1;
+    }
+    this.comboExpiresAt = now + COMBO_WINDOW_MS;
+    this.startComboTicker();
+    return this.comboCount;
+  }
+
+  startComboTicker() {
+    if (this.comboRafId) cancelAnimationFrame(this.comboRafId);
+    const tick = () => {
+      const remaining = this.comboExpiresAt - performance.now();
+      if (remaining <= 0) {
+        this.comboCount = 0;
+        this.comboExpiresAt = 0;
+        this.comboRafId = null;
+        if (this.comboPillEl) this.comboPillEl.classList.add('hidden');
+        return;
+      }
+      if (this.comboPillEl && this.comboCount >= 2) {
+        this.comboPillEl.classList.remove('hidden');
+        this.comboPillEl.classList.toggle('fever', this.comboCount >= 5);
+        if (this.comboFillEl) {
+          this.comboFillEl.style.width = `${Math.max(0, Math.min(100, (remaining / COMBO_WINDOW_MS) * 100))}%`;
+        }
+      }
+      this.comboRafId = requestAnimationFrame(tick);
+    };
+    this.comboRafId = requestAnimationFrame(tick);
+  }
+
   /** Format compact minimal hover label text for any cell */
   getCellHoverLabel(cell) {
     if (!cell) return null;
@@ -108,7 +161,10 @@ export class BoardView {
     if (!cell.item) return null;
     if (cell.item.kind === 'producer') {
       const chain = CHAINS[cell.item.chain];
-      return `${chain.producerName} · ∞`;
+      return `${chain.producerName} · Tap ∞ or Drag`;
+    }
+    if (cell.item.kind === 'bowl') {
+      return 'Lucky Dog Bowl · Tap to Rip 3 Prizes!';
     }
     const def = getChainItem(cell.item.chain, cell.item.tier);
     return def ? `${def.name} · Lv ${cell.item.tier}` : null;
@@ -210,12 +266,7 @@ export class BoardView {
       return;
     }
 
-    // Producers are locked in place: tap immediately with zero drag delay!
-    if (cell.item.kind === 'producer') {
-      this.handleTileTap(idx);
-      return;
-    }
-
+    // All unlocked tiles (items, producers, AND Lucky Dog Bowls!) support tap OR 8px drag!
     this.drag.pointerId = e.pointerId;
     this.drag.fromIdx = idx;
     this.drag.startX = e.clientX;
@@ -262,10 +313,14 @@ export class BoardView {
       // Ignore if pointer capture unavailable
     }
 
-    const svg =
-      cell.item.kind === 'producer'
-        ? getProducerSvg(cell.item.chain)
-        : getItemSvg(cell.item.chain, cell.item.tier);
+    let svg = '';
+    if (cell.item.kind === 'producer') {
+      svg = getProducerSvg(cell.item.chain);
+    } else if (cell.item.kind === 'bowl') {
+      svg = getLuckyBowlSvg(cell.item.tier);
+    } else {
+      svg = getItemSvg(cell.item.chain, cell.item.tier);
+    }
     this.ghostEl.innerHTML = svg;
     this.ghostEl.classList.remove('hidden');
 
@@ -291,7 +346,7 @@ export class BoardView {
         const state = this.store.getState();
         const fromItem = state.board[this.drag.fromIdx]?.item;
         const targetCell = state.board[newHover];
-        if (targetCell && !targetCell.locked && targetCell.item?.kind !== 'producer' && fromItem) {
+        if (targetCell && !targetCell.locked && fromItem) {
           const isMerge =
             fromItem.kind === 'item' &&
             targetCell.item &&
@@ -359,12 +414,23 @@ export class BoardView {
 
     this.selectTile(idx);
 
+    if (!cell.locked && cell.item && cell.item.kind === 'bowl') {
+      audio.playBowlRip();
+      if (this.uiHooks.openLuckyBowlModal) {
+        this.uiHooks.openLuckyBowlModal(idx);
+      }
+      return;
+    }
+
     if (!cell.locked && cell.item && cell.item.kind === 'producer') {
       const res = this.store.mutate((s) => tapProducer(s, idx), ['board', 'orders']);
       if (res.ok) {
         audio.playTap();
         this.pulseTileAnim(idx, 'anim-tap');
         this.pulseTileAnim(res.spawnedAt, 'anim-spawn');
+        if (res.discovery) {
+          this.celebrateDiscovery(res.discovery);
+        }
       } else if (res.reason === 'board_full') {
         audio.playSoftThud();
         this.uiHooks.showToast('Board is full! Merge pairs, serve a dog, or recycle an item.');
@@ -372,10 +438,43 @@ export class BoardView {
     }
   }
 
+  celebrateDiscovery(discovery) {
+    audio.playUnlock();
+    const def = getChainItem(discovery.chain, discovery.tier);
+    if (!discovery.queued && discovery.bowlIdx >= 0) {
+      this.pulseTileAnim(discovery.bowlIdx, 'anim-unlock');
+      this.spawnTileParticles(discovery.bowlIdx, ['sparkle', 'star', 'confetti', 'bowl'], 8);
+      this.uiHooks.showToast(
+        `New Discovery: ${def ? def.name : 'Item'}! Tap the Lucky Dog Bowl to rip 3 prizes!`,
+        'milestone'
+      );
+    } else {
+      this.uiHooks.showToast(
+        `New Discovery: ${def ? def.name : 'Item'}! Lucky Dog Bowl added to Parcel Queue!`,
+        'milestone'
+      );
+    }
+  }
+
   handleDrop(fromIdx, toIdx) {
+    // Check if this drop will merge so we only bump combo on genuine merges
+    const preState = this.store.getState();
+    const fromItem = preState.board[fromIdx]?.item;
+    const toItem = preState.board[toIdx]?.item;
+    const willMerge =
+      !preState.board[fromIdx]?.locked &&
+      !preState.board[toIdx]?.locked &&
+      fromItem?.kind === 'item' &&
+      toItem?.kind === 'item' &&
+      fromItem.chain === toItem.chain &&
+      fromItem.tier === toItem.tier &&
+      fromItem.tier < MAX_TIER;
+
+    const comboStep = willMerge ? this.bumpCombo() : 1;
+
     const res = this.store.mutate(
-      (s) => moveOrMerge(s, fromIdx, toIdx),
-      ['board', 'orders', 'economy']
+      (s) => moveOrMerge(s, fromIdx, toIdx, comboStep),
+      ['board', 'orders', 'economy', 'home']
     );
     if (!res.ok) return;
 
@@ -385,6 +484,26 @@ export class BoardView {
       this.pulseTileAnim(toIdx, 'anim-merge');
       this.spawnTileParticles(toIdx, ['sparkle', 'star', 'heart', 'paw'], 7);
       this.spawnFloatText(toIdx, `+${res.xpGained} XP`, 'xp');
+
+      if (res.comboBonus) {
+        audio.playComboChime(res.comboBonus.step);
+        if (this.comboLabelEl) {
+          this.comboLabelEl.textContent = `${res.comboBonus.label} +${res.comboBonus.bonusTreats}`;
+        }
+        const feverTag = res.comboBonus.bonusBones > 0 ? ` +${res.comboBonus.bonusBones} Bone!` : '';
+        this.spawnFloatText(
+          toIdx,
+          `${res.comboBonus.label} +${res.comboBonus.bonusTreats}${feverTag}`,
+          'combo'
+        );
+        if (res.comboBonus.step >= 5) {
+          this.spawnTileParticles(toIdx, ['confetti', 'star', 'sparkle', 'bone'], 10);
+          this.uiHooks.showToast(
+            `5× FEVER COMBO! +${res.comboBonus.bonusTreats} Treats & +${res.comboBonus.bonusBones} Golden Bone!`,
+            'milestone'
+          );
+        }
+      }
 
       if (res.unlockedTiles.length > 0) {
         audio.playUnlock();
@@ -398,13 +517,21 @@ export class BoardView {
         }
       }
 
+      if (res.discovery) {
+        this.celebrateDiscovery(res.discovery);
+      }
+
       for (const ms of res.milestones) {
         audio.playMilestone();
         this.uiHooks.showToast(`${ms.title} +${ms.bones} Golden Bones!`, 'milestone');
       }
       for (const lu of res.levelUps) {
         audio.playMilestone();
-        this.uiHooks.showToast(`Level ${lu.level}! +${lu.bones} Golden Bones!`, 'milestone');
+        if (this.uiHooks.showLevelUpModal) {
+          this.uiHooks.showLevelUpModal(lu);
+        } else {
+          this.uiHooks.showToast(`Level ${lu.level}! +${lu.bones} Golden Bones!`, 'milestone');
+        }
       }
     } else {
       this.selectTile(toIdx);
@@ -459,7 +586,7 @@ export class BoardView {
     const fxRect = this.fxEl.getBoundingClientRect();
     const tileRect = el.getBoundingClientRect();
     const cx = tileRect.left - fxRect.left + tileRect.width / 2;
-    const cy = tileRect.top - fxRect.top + 4;
+    const cy = tileRect.top - fxRect.top + (variant === 'combo' ? -10 : 4);
 
     const node = document.createElement('div');
     node.className = `fx-float-text ${variant}`.trim();
@@ -467,7 +594,7 @@ export class BoardView {
     node.style.left = `${cx}px`;
     node.style.top = `${cy}px`;
     this.fxEl.appendChild(node);
-    setTimeout(() => node.remove(), 960);
+    setTimeout(() => node.remove(), 1050);
   }
 
   resetIdleTimer() {
@@ -508,7 +635,7 @@ export class BoardView {
       const isHinted = hintSet ? hintSet.has(i) : false;
       const isNeeded = !cell.locked && orderNeededSet.has(i);
       const itemSig = cell.item
-        ? `${cell.item.kind}:${cell.item.chain}:${cell.item.tier || 0}:${
+        ? `${cell.item.kind}:${cell.item.chain || cell.item.sourceChain || ''}:${cell.item.tier || 0}:${
             cell.item.kind === 'producer' ? state.producerLevels[cell.item.chain] || 1 : 0
           }`
         : 'empty';
@@ -525,12 +652,13 @@ export class BoardView {
       tileEl.classList.toggle('locked-box', cell.locked === 'box');
       tileEl.classList.toggle('locked-fog', cell.locked === 'fog');
       tileEl.classList.toggle('is-producer', !cell.locked && cell.item?.kind === 'producer');
+      tileEl.classList.toggle('is-bowl', !cell.locked && cell.item?.kind === 'bowl');
       tileEl.classList.toggle('selected', isSelected);
       tileEl.classList.toggle('hint-pulse', isHinted);
       tileEl.classList.toggle('order-needed', isNeeded);
 
       const content = tileEl.querySelector('.tile-content');
-      for (const extra of tileEl.querySelectorAll('.producer-spark, .producer-pin, .tier-dot')) {
+      for (const extra of tileEl.querySelectorAll('.producer-spark, .producer-pin, .tier-dot, .bowl-badge')) {
         extra.remove();
       }
 
@@ -541,11 +669,6 @@ export class BoardView {
         content.innerHTML = '';
       } else if (cell.item.kind === 'producer') {
         content.innerHTML = getProducerSvg(cell.item.chain);
-        const pin = document.createElement('span');
-        pin.className = 'producer-pin';
-        pin.innerHTML = getUiIconSvg('lock');
-        pin.title = 'Anchored Producer';
-        tileEl.appendChild(pin);
         const spark = document.createElement('span');
         spark.className = 'producer-spark';
         const boltSpan = document.createElement('span');
@@ -555,6 +678,12 @@ export class BoardView {
         infSpan.textContent = '∞';
         spark.append(boltSpan, infSpan);
         tileEl.appendChild(spark);
+      } else if (cell.item.kind === 'bowl') {
+        content.innerHTML = getLuckyBowlSvg(cell.item.tier);
+        const badge = document.createElement('span');
+        badge.className = 'bowl-badge';
+        badge.textContent = 'RIP!';
+        tileEl.appendChild(badge);
       } else {
         content.innerHTML = getItemSvg(cell.item.chain, cell.item.tier);
         const dot = document.createElement('span');
@@ -570,7 +699,6 @@ export class BoardView {
         tileEl.appendChild(dot);
       }
 
-      // Refresh hover pill live if the currently hovered tile changed
       if (this.hoveredTileIdx === i && !this.drag.active) {
         const label = this.getCellHoverLabel(cell);
         if (label) this.showHoverLabel(label, tileEl);
@@ -579,13 +707,14 @@ export class BoardView {
     }
   }
 
-  /** Render the 3 Tall Hero Dog Portrait Order Cards (Gossip Harbor style!) */
+  /** Render the 3 Tall Hero Dog Portrait Order Cards (supports 1, 2, or 3 item orders!) */
   renderOrders() {
     const state = this.store.getState();
     this.ordersEl.textContent = '';
 
     state.orders.forEach((order, orderIdx) => {
       const dog = DOG_MAP[order.dogId];
+      if (!dog) return;
       const match = matchOrderOnBoard(state.board, order);
 
       const card = document.createElement('div');
@@ -624,7 +753,7 @@ export class BoardView {
       rewardPill.append(rIcon, rVal);
       topRow.append(namePill, rewardPill);
 
-      // Layer 3: Ultra-Compact Single-Row Bottom Ledge (Item Bubbles while waiting -> Glossy Serve! when ready)
+      // Layer 3: Ultra-Compact Single-Row Bottom Ledge (scales cleanly for 1, 2, OR 3 bubbles!)
       const bottomTray = document.createElement('div');
       bottomTray.className = 'order-bottom-tray';
 
@@ -636,7 +765,7 @@ export class BoardView {
         serveBtn.addEventListener('click', () => {
           const res = this.store.mutate(
             (s) => completeOrder(s, orderIdx),
-            ['board', 'orders', 'economy']
+            ['board', 'orders', 'economy', 'home']
           );
           if (!res.ok) return;
           this.hideHoverLabel();
@@ -646,13 +775,17 @@ export class BoardView {
           );
           for (const lu of res.levelUps) {
             audio.playMilestone();
-            this.uiHooks.showToast(`Level ${lu.level}! +${lu.bones} Golden Bones!`, 'milestone');
+            if (this.uiHooks.showLevelUpModal) {
+              this.uiHooks.showLevelUpModal(lu);
+            } else {
+              this.uiHooks.showToast(`Level ${lu.level}! +${lu.bones} Golden Bones!`, 'milestone');
+            }
           }
         });
         bottomTray.appendChild(serveBtn);
       } else {
         const reqsWrap = document.createElement('div');
-        reqsWrap.className = 'order-reqs';
+        reqsWrap.className = order.reqs.length >= 3 ? 'order-reqs reqs-3' : 'order-reqs';
         order.reqs.forEach((req, rIdx) => {
           const def = getChainItem(req.chain, req.tier);
           const chip = document.createElement('div');
@@ -664,7 +797,6 @@ export class BoardView {
             if (e.pointerType === 'mouse' && label) this.showHoverLabel(label, chip);
           });
           chip.addEventListener('pointerleave', () => this.hideHoverLabel());
-          // Mobile tap-to-peek item name pill on touchscreens
           chip.addEventListener('click', (e) => {
             e.stopPropagation();
             if (!label) return;
@@ -689,7 +821,7 @@ export class BoardView {
     });
   }
 
-  /** Render the Parcel Queue overflow tray if Mystery Chest items are waiting */
+  /** Render the Parcel Queue overflow tray if Mystery Chest items or Lucky Dog Bowls are waiting */
   renderParcelTray() {
     const state = this.store.getState();
     const queue = state.parcelQueue || [];
@@ -703,21 +835,24 @@ export class BoardView {
     this.parcelEl.textContent = '';
 
     const nextItem = queue[0];
-    const def = getChainItem(nextItem.chain, nextItem.tier);
+    const isBowl = nextItem.kind === 'bowl';
+    const def = !isBowl ? getChainItem(nextItem.chain, nextItem.tier) : null;
 
     const info = document.createElement('div');
     info.className = 'parcel-info';
     const preview = document.createElement('div');
     preview.className = 'parcel-preview';
-    preview.innerHTML = getItemSvg(nextItem.chain, nextItem.tier);
-    const hoverText = def ? `${def.name} · Lv ${nextItem.tier}` : '';
+    preview.innerHTML = isBowl
+      ? getLuckyBowlSvg(nextItem.tier)
+      : getItemSvg(nextItem.chain, nextItem.tier);
+    const hoverText = isBowl ? 'Lucky Dog Bowl' : def ? `${def.name} · Lv ${nextItem.tier}` : '';
     preview.addEventListener('pointerenter', (e) => {
       if (e.pointerType === 'mouse' && hoverText) this.showHoverLabel(hoverText, preview);
     });
     preview.addEventListener('pointerleave', () => this.hideHoverLabel());
 
     const label = document.createElement('span');
-    label.textContent = `Parcel Queue (${queue.length}): ${def ? def.name : 'Item'}`;
+    label.textContent = `Parcel Queue (${queue.length}): ${isBowl ? 'Lucky Dog Bowl' : def ? def.name : 'Item'}`;
     info.append(preview, label);
 
     const btn = document.createElement('button');
@@ -756,7 +891,7 @@ export class BoardView {
       textWrap.className = 'inspector-text';
       const title = document.createElement('div');
       title.className = 'inspector-title';
-      title.textContent = 'Tap producers freely (∞) & drag matching pairs to merge!';
+      title.textContent = 'Chain fast merges for 5× FEVER & Lucky Bowls!';
       const sub = document.createElement('div');
       sub.className = 'inspector-sub';
       sub.textContent = nextMs
@@ -797,7 +932,7 @@ export class BoardView {
       const lv = state.producerLevels[cell.item.chain] || 1;
       iconWrap.innerHTML = getProducerSvg(cell.item.chain);
       title.textContent = `${chain.producerName} (${PRODUCER_UPGRADES[lv].label})`;
-      sub.textContent = `Pinned Producer · Spawns ${chain.label} freely (∞)`;
+      sub.textContent = `Tap freely (∞) or drag to rearrange ${chain.label} producer!`;
 
       const spawnBtn = document.createElement('button');
       spawnBtn.type = 'button';
@@ -805,6 +940,17 @@ export class BoardView {
       spawnBtn.textContent = 'Tap ∞';
       spawnBtn.addEventListener('click', () => this.handleTileTap(this.selectedIdx));
       actions.appendChild(spawnBtn);
+    } else if (cell.item.kind === 'bowl') {
+      iconWrap.innerHTML = getLuckyBowlSvg(cell.item.tier);
+      title.textContent = 'Lucky Dog Bowl (Discovery Prize!)';
+      sub.textContent = 'Tap to rip open 3 mystery cards with Treats, Bones & Items!';
+
+      const ripBtn = document.createElement('button');
+      ripBtn.type = 'button';
+      ripBtn.className = 'insp-btn primary';
+      ripBtn.textContent = 'Rip 3 Cards!';
+      ripBtn.addEventListener('click', () => this.handleTileTap(this.selectedIdx));
+      actions.appendChild(ripBtn);
     } else {
       const def = getChainItem(cell.item.chain, cell.item.tier);
       const nextDef = cell.item.tier < MAX_TIER ? getChainItem(cell.item.chain, cell.item.tier + 1) : null;
@@ -835,6 +981,29 @@ export class BoardView {
           }
         });
         actions.appendChild(feedBtn);
+      } else if (cell.item.chain === 'toy') {
+        const toyBtn = document.createElement('button');
+        toyBtn.type = 'button';
+        toyBtn.className = 'insp-btn feed';
+        const toyIcon = document.createElement('span');
+        toyIcon.className = 'ui-icon xs';
+        toyIcon.innerHTML = getUiIconSvg('toyBasket');
+        const toyText = document.createElement('span');
+        toyText.textContent = 'For Farrah';
+        toyBtn.append(toyIcon, toyText);
+        toyBtn.addEventListener('click', () => {
+          const res = this.store.mutate(
+            (s) => stashToyFromBoard(s, this.selectedIdx),
+            ['board', 'orders', 'home']
+          );
+          if (res.ok) {
+            audio.playYip();
+            this.uiHooks.showToast(`Added ${def.name} to Farrah’s Home Toy Basket!`);
+            this.selectedIdx = null;
+            this.renderInspector();
+          }
+        });
+        actions.appendChild(toyBtn);
       }
 
       const treatVal = RECYCLE_TREATS_BY_TIER[cell.item.tier] || 1;

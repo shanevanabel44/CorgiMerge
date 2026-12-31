@@ -5,22 +5,22 @@
  */
 
 import { cachedSvg, wrapSvg, glossDot, sparkle, INK } from './svgPrimitives.js';
+import { DOG_MAP } from '../data/dogs.js';
 
 const S = `stroke="${INK}" stroke-width="2.2"`;
 const S_THIN = `stroke="${INK}" stroke-width="1.6"`;
 
-/** Map of AI-illustrated portrait images */
+/** Map of AI-illustrated portrait images (drop any photo at ./assets/dogs/<id>.jpg to swap placeholders!) */
 export const DOG_IMAGE_MAP = {
   barnaby: './assets/dogs/barnaby.jpg',
   koda: './assets/dogs/koda.jpg',
-  // Drop any photo at ./assets/dogs/colette.jpg and set: colette: './assets/dogs/colette.jpg'
   colette: null,
   louie: './assets/dogs/louie.jpg',
   sunny: './assets/dogs/sunny.jpg',
   pip: './assets/dogs/pip.jpg',
 };
 
-export const LILY_IMAGE_URL = './assets/chars/lily.jpg';
+export const LILY_IMAGE_URL = './assets/chars/lily_3d_fullbody.png';
 
 /**
  * Ultra-detailed glossy 2.5D Tri-Color Farrah portrait
@@ -158,9 +158,99 @@ export function getColetteHeroSvg() {
   );
 }
 
-/** Fallback SVG portrait for any dog ID (used by Colette or validator) */
+/** Stylized placeholder boutique portrait for any neighborhood dog without a photo yet (0 0 96 128) */
+function renderPlaceholderDogHeroSvg(dog) {
+  const st = dog.style || {
+    coat: '#E5A362',
+    accent: '#FFF6E8',
+    ear: 'floppy',
+    bg: '#FFEAD8',
+    collar: '#1BBCC2',
+  };
+
+  let earsSvg = '';
+  if (st.ear === 'upright') {
+    earsSvg = `
+      <path d="M26 42 L17 14 C17 10 31 13 40 28 Z" fill="${st.coat}" ${S}/>
+      <path d="M27 36 L22 20 L35 29 Z" fill="#FFB3C1"/>
+      <path d="M70 42 L79 14 C79 10 65 13 56 28 Z" fill="${st.coat}" ${S}/>
+      <path d="M69 36 L74 20 L61 29 Z" fill="#FFB3C1"/>
+    `;
+  } else if (st.ear === 'round') {
+    earsSvg = `
+      <circle cx="24" cy="30" r="12" fill="${st.coat}" ${S}/>
+      <circle cx="24" cy="30" r="6" fill="#FFB3C1"/>
+      <circle cx="72" cy="30" r="12" fill="${st.coat}" ${S}/>
+      <circle cx="72" cy="30" r="6" fill="#FFB3C1"/>
+    `;
+  } else if (st.ear === 'fluffy') {
+    earsSvg = `
+      <ellipse cx="21" cy="54" rx="13" ry="22" transform="rotate(10 21 54)" fill="${st.coat}" ${S}/>
+      <circle cx="19" cy="68" r="9" fill="${st.coat}" ${S_THIN}/>
+      <ellipse cx="75" cy="54" rx="13" ry="22" transform="rotate(-10 75 54)" fill="${st.coat}" ${S}/>
+      <circle cx="77" cy="68" r="9" fill="${st.coat}" ${S_THIN}/>
+    `;
+  } else {
+    earsSvg = `
+      <path d="M27 34 C14 36 10 56 17 69 C23 73 30 66 30 54 Z" fill="${st.coat}" ${S}/>
+      <path d="M69 34 C82 36 86 56 79 69 C73 73 66 66 66 54 Z" fill="${st.coat}" ${S}/>
+    `;
+  }
+
+  const isSpotted = dog.id === 'pepper' || dog.id === 'ziggy';
+  const spotsSvg = isSpotted
+    ? `<circle cx="34" cy="36" r="5" fill="${st.accent}" opacity="0.88"/>
+       <circle cx="64" cy="40" r="4" fill="${st.accent}" opacity="0.88"/>
+       <circle cx="58" cy="31" r="2.8" fill="${st.accent}" opacity="0.88"/>`
+    : '';
+
+  return cachedSvg(`char:v4:dog:${dog.id}`, () =>
+    wrapSvg(
+      `
+      <!-- Sunlit Coastal Studio Backdrop -->
+      <rect width="96" height="128" fill="${st.bg}"/>
+      <circle cx="80" cy="18" r="22" fill="rgba(255,255,255,0.48)"/>
+      <circle cx="16" cy="64" r="18" fill="rgba(255,255,255,0.34)"/>
+      <!-- Wooden Porch / Boutique Ledge -->
+      <rect x="0" y="96" width="96" height="32" fill="url(#fm-pal-wood)"/>
+      <rect x="0" y="95" width="96" height="5" fill="#FCE0B4"/>
+      <!-- Shoulders & Chest -->
+      <ellipse cx="48" cy="100" rx="34" ry="23" fill="${st.coat}" ${S}/>
+      <ellipse cx="48" cy="94" rx="18" ry="14" fill="${st.accent}"/>
+      <!-- Stylish Collar & Golden Paw Tag -->
+      <path d="M27 77 Q48 87 69 77 L67 84 Q48 94 29 84 Z" fill="${st.collar}" ${S_THIN}/>
+      <circle cx="48" cy="89" r="5.5" fill="url(#fm-pal-gold)" ${S_THIN}/>
+      ${earsSvg}
+      <!-- Head & Expressive Muzzle -->
+      <ellipse cx="48" cy="51" rx="24.5" ry="23" fill="${st.coat}" ${S}/>
+      ${spotsSvg}
+      <ellipse cx="48" cy="59" rx="15" ry="12" fill="${st.accent}"/>
+      <!-- Glossy Eyes -->
+      <circle cx="38" cy="47.5" r="4.4" fill="#3B2012"/>
+      <circle cx="58" cy="47.5" r="4.4" fill="#3B2012"/>
+      <circle cx="38" cy="47.5" r="2.6" fill="${INK}"/>
+      <circle cx="58" cy="47.5" r="2.6" fill="${INK}"/>
+      <circle cx="36.5" cy="45.8" r="1.6" fill="#FFF"/>
+      <circle cx="56.5" cy="45.8" r="1.6" fill="#FFF"/>
+      <!-- Rosy Cheeks, Shiny Nose & Happy Smile -->
+      <ellipse cx="30" cy="56" rx="4.5" ry="2.8" fill="#FF9EB5" opacity="0.58"/>
+      <ellipse cx="66" cy="56" rx="4.5" ry="2.8" fill="#FF9EB5" opacity="0.58"/>
+      <ellipse cx="48" cy="55.5" rx="5.2" ry="3.6" fill="${INK}"/>
+      <ellipse cx="46.4" cy="54.2" rx="1.8" ry="0.8" fill="rgba(255,255,255,0.55)"/>
+      <path d="M42 62 Q48 67 54 62" ${S}/>
+      <path d="M45.5 64 Q48 69.5 50.5 64" fill="#FF8599" ${S_THIN}/>
+      ${sparkle(14, 20, 4.5)}
+    `,
+      '0 0 96 128'
+    )
+  );
+}
+
+/** Fallback SVG portrait for any dog ID (Colette hero + 19 stylized breed placeholders) */
 export function getDogPortraitSvg(dogId) {
   if (dogId === 'colette') return getColetteHeroSvg();
+  const dog = DOG_MAP[dogId];
+  if (dog && dog.style) return renderPlaceholderDogHeroSvg(dog);
   return getFarrahPortraitSvg('happy');
 }
 
@@ -199,7 +289,7 @@ export function createSpeakerPortraitNode(portraitId, speakerName) {
     const img = document.createElement('img');
     img.src = LILY_IMAGE_URL;
     img.alt = speakerName;
-    img.className = 'portrait-img';
+    img.className = 'portrait-img lily-face-crop';
     return img;
   }
   if (DOG_IMAGE_MAP[portraitId]) {
