@@ -73,6 +73,9 @@ export class HomeView {
     this.moodTimer = null;
     this.speechTimer = null;
     this.currentBgUrl = null;
+    this.lastHomeSvg = '';
+    this.lastLilySvg = '';
+    this.lastDrawerSig = '';
 
     /** @type {Record<string, string>} Live Try-On Preview overrides for Farrah */
     this.previewDressup = {};
@@ -371,9 +374,6 @@ export class HomeView {
     const state = this.store.getState();
     const showingLily = this.isShowingLily();
 
-    // Always render BOTH Farrah AND full-body 3D Lily right next to each other in the Home yard!
-    // In Lily Locker mode, expand the stage cleanly so Lily's FULL body (head to shoes!) takes center spotlight!
-    this.stageEl.classList.toggle('boutique-zoom', false);
     this.stageEl.classList.toggle('farrah-focus', this.mode === 'dressup' && !showingLily);
     this.stageEl.classList.toggle('lily-fullbody-focus', showingLily);
 
@@ -389,14 +389,22 @@ export class HomeView {
       }
     }
 
-    this.overlayEl.innerHTML = renderHomeSceneSvg(
+    const nextHomeSvg = renderHomeSceneSvg(
       state.equippedHouse,
       this.getActiveDressup(state),
       this.mood,
       state.toyBasket || []
     );
+    if (nextHomeSvg !== this.lastHomeSvg) {
+      this.lastHomeSvg = nextHomeSvg;
+      this.overlayEl.innerHTML = nextHomeSvg;
+    }
 
-    this.lilyOverlayEl.innerHTML = renderLilyOverlaySvg(this.getActiveLily(state));
+    const nextLilySvg = renderLilyOverlaySvg(this.getActiveLily(state));
+    if (nextLilySvg !== this.lastLilySvg) {
+      this.lastLilySvg = nextLilySvg;
+      this.lilyOverlayEl.innerHTML = nextLilySvg;
+    }
     this.renderPreviewBanner();
   }
 
@@ -487,6 +495,17 @@ export class HomeView {
     const previewMap = showingLily ? this.previewLily : this.previewDressup;
 
     const filtered = catalog.filter((item) => item.slot === this.activeSlot);
+    const drawerSig = [
+      this.mode,
+      this.lockerChar,
+      this.activeSlot,
+      equipped[this.activeSlot] || '',
+      previewMap[this.activeSlot] || '',
+      filtered.map((it) => `${owned.includes(it.id) ? 1 : 0}:${(it.currency === 'bones' ? state.bones : state.treats) >= it.cost ? 1 : 0}`).join(','),
+    ].join('|');
+    if (drawerSig === this.lastDrawerSig) return;
+    this.lastDrawerSig = drawerSig;
+
     this.catalogEl.textContent = '';
 
     for (const item of filtered) {

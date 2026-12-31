@@ -61,12 +61,24 @@ html, body {
   width: 100%;
   overflow: hidden;
   overscroll-behavior: none;
+  touch-action: manipulation;
   background: radial-gradient(circle at 18% 12%, #8BF2F4 0%, #5CD2E0 36%, #FFE3BD 100%);
   color: var(--ink-cocoa);
   font-family: var(--font-ui);
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+.app-shell,
+.viewport,
+.orders-strip,
+.board-frame,
+.inspector-bar,
+.home-stage,
+.bottom-nav,
+.modal-backdrop {
+  touch-action: manipulation;
 }
 
 button {
@@ -110,17 +122,12 @@ button:disabled {
 .ui-icon.md { width: 19px; height: 19px; }
 .ui-icon.lg { width: 22px; height: 22px; }
 
-.producer-pin svg,
 .tier-dot svg,
 .req-check svg,
 .modal-close svg {
   width: 72%;
   height: 72%;
   display: block;
-}
-
-.producer-spark {
-  gap: 1px;
 }
 
 .fx-particle-svg {
@@ -132,12 +139,6 @@ button:disabled {
 .fx-particle-svg svg {
   width: 100%;
   height: 100%;
-}
-
-.catalog-swatch svg {
-  width: 84%;
-  height: 84%;
-  display: block;
 }
 
 .mode-pill,
@@ -273,10 +274,6 @@ button:disabled {
   font-size: 13px;
   text-shadow: 0 1px 2px rgba(10, 74, 30, 0.45);
   box-shadow: 0 3px 0 #146E33;
-}
-
-.energy-bolt {
-  font-size: 12px;
 }
 
 .energy-inf {
@@ -803,30 +800,13 @@ button:disabled {
     0 0 14px rgba(255, 202, 58, 0.85);
 }
 
-.producer-pin {
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #FFF7C7, #E89B14);
-  font-size: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1.5px solid #FFFFFF;
-  box-shadow: 0 1px 3px rgba(74, 38, 6, 0.35);
-  pointer-events: none;
-  z-index: 4;
-}
-
 .producer-spark {
   position: absolute;
   bottom: -2px;
   right: -2px;
   height: 16px;
   padding: 0 4px;
+  gap: 1px;
   border-radius: 999px;
   background: linear-gradient(180deg, #7FF5A2, #1E9E4B);
   color: #FFFFFF;
@@ -1301,10 +1281,6 @@ button:disabled {
   will-change: transform;
 }
 
-.home-stage.boutique-zoom .home-camera {
-  transform: scale(1.48) translateY(-9%);
-}
-
 .preview-pill {
   position: absolute;
   top: 16px;
@@ -1411,11 +1387,6 @@ button:disabled {
   font-size: 12.5px;
   font-weight: 900;
   white-space: nowrap;
-}
-
-.affinity-heart {
-  color: var(--berry-main);
-  font-size: 15px;
 }
 
 .affinity-track {
@@ -1648,10 +1619,6 @@ button:disabled {
   color: #4A2404;
 }
 
-.boutique-meta {
-  width: 100%;
-}
-
 .catalog-name {
   font-size: 13px;
   font-weight: 900;
@@ -1673,33 +1640,6 @@ button:disabled {
   font-weight: 900;
   background: #EFE4D4;
   border: 1.5px solid #FFFFFF;
-}
-
-.catalog-btn.buy {
-  background: linear-gradient(180deg, var(--coral-light), var(--coral-main) 55%, var(--coral-dark));
-  border-color: #FFE4DE;
-  color: #FFF;
-  box-shadow: 0 2px 0 #A82E1C;
-}
-
-.catalog-btn.buy-bone {
-  background: linear-gradient(180deg, var(--gold-light), var(--gold-main) 55%, var(--gold-dark));
-  border-color: #FFF9D6;
-  color: #4A2706;
-  box-shadow: 0 2px 0 #A66509;
-}
-
-.catalog-btn.equip {
-  background: linear-gradient(180deg, var(--turq-light), var(--turq-main) 55%, var(--turq-dark));
-  border-color: #D4FCFD;
-  color: #FFF;
-  box-shadow: 0 2px 0 var(--turq-deep);
-}
-
-.catalog-btn.equipped {
-  background: #DFFAE8;
-  border-color: var(--emerald-main);
-  color: #157537;
 }
 
 /* ==========================================================================
@@ -2102,36 +2042,38 @@ button:disabled {
 }
 
 /* ==========================================================================
-   Toast Notifications
+   Toast Notifications & Dog Texts — Compact Bottom Side Speech Bubbles
    ========================================================================== */
 .toast-container {
   position: fixed;
-  top: 56px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(430px, calc(100% - 24px));
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  left: max(10px, calc(50% - 220px));
+  width: min(275px, calc(100vw - 24px));
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: column-reverse;
+  align-items: flex-start;
   gap: 6px;
   pointer-events: none;
   z-index: 200;
 }
 
 .toast {
-  background: linear-gradient(180deg, #137480, #0A4D56);
+  position: relative;
+  background: linear-gradient(180deg, #157E8B, #0B535D);
   color: #FFFFFF;
-  padding: 8px 15px;
-  border-radius: var(--radius-pill);
-  font-size: 12.5px;
-  font-weight: 900;
-  box-shadow: var(--shadow-md);
+  padding: 7px 12px;
+  border-radius: 16px 16px 16px 4px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  font-weight: 800;
+  text-align: left;
+  box-shadow: 0 4px 12px rgba(10, 56, 64, 0.32);
   border: 2px solid #8AEFF2;
-  animation: toastIn 0.22s ease;
+  animation: toastIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .toast.milestone {
-  background: linear-gradient(90deg, var(--coral-main), var(--gold-dark));
+  background: linear-gradient(135deg, var(--coral-main), var(--gold-dark));
   border-color: #FFF6C7;
 }
 
@@ -2189,8 +2131,8 @@ button:disabled {
 }
 
 @keyframes toastIn {
-  from { transform: translateY(-10px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from { transform: translateY(14px) scale(0.94); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
 }
 
 @keyframes farrahBounce {
@@ -2647,9 +2589,6 @@ button:disabled {
   padding-right: 2px;
   margin-bottom: 8px;
 }
-.story-rack-card {
-  position: relative;
-}
 .story-rack-card.scene-fit {
   border-color: #FFD147;
   background: linear-gradient(180deg, #FFFDF2, #FFF6D6);
@@ -2720,11 +2659,6 @@ button:disabled {
   transform: translate(-18%, -20%);
   display: block;
 }
-.duo-preview-card.compact .duo-preview-slot {
-  max-height: 156px;
-  margin: 0 auto;
-  width: 100%;
-}
 .duo-name-badge {
   position: absolute;
   bottom: 6px;
@@ -2741,21 +2675,13 @@ button:disabled {
 .duo-name-badge.ready {
   background: linear-gradient(180deg, #42DC78, #1EA44F);
 }
-.story-rack-section {
-  margin-bottom: 10px;
-}
-.story-rack-heading {
-  font-size: 12px;
-  font-weight: 900;
-  color: var(--turq-deep);
-  margin-bottom: 6px;
-}
 .story-rack-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 7px;
 }
 .story-rack-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
